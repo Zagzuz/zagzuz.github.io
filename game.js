@@ -27,7 +27,7 @@ let cssW=390,cssH=180,S=2,W=195,H=90,ground=80,u=1,dpr=1;
 let state='idle',ch=chars[Math.floor(Math.random()*chars.length)],timeOfDay='dusk';
 let raf=0,last=0,amb=0,overAt=0;
 let trains=[],plates=[],particles=[],stationsBg=[];
-let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0;
+let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
 let nextPlate=0,nextBoke=18,event=null,burst=null,lines=[];
@@ -119,13 +119,13 @@ function spawnTrain(x,initial=false){
  const g=initial?1:geometry();
  const k=u*Math.pow(g,.72);
  for(let i=0;i<count;i++){
-  const w=(initial&&i===0?Math.max(100*k,targetSpeed()*.9):Math.max(rand(68,91)*k,targetSpeed()*rand(.72,1.0)));
+  const w=(initial&&i===0?Math.max(108*k,targetSpeed()*.92):Math.max(rand(54,108)*k,targetSpeed()*rand(.62,1.08)));
   trains.push({x,w,id,first:i===0,last:i===count-1,k});
   x+=w;
-  if(i<count-1)x+=rand(11,14)*k;
+  if(i<count-1)x+=makeGap(k);
  }
  lastCarEnd=x;
- const gap=rand(21,27)*k;
+ const gap=makeGap(k);
  if(initial){
   addPlate(trains[2].x+trains[2].w*.5,0);
  }else if(id%2===0){
@@ -146,22 +146,37 @@ function fillTrack(){
 }
 function resetWorld(){
  trains=[];plates=[];particles=[];nextPlate=0;trainSerial=0;
+ elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
  fillTrack();
  // Guarantee a roof under the starting character.
  const c=center();
  if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,first:true,last:true});}
- y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;lastK=u;
- elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
+ y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;jumpHeld=false;cutJump=false;lastK=u;
  bonus=0;collected=0;combo=0;bestCombo=0;hits=0;asked=0;
  squash=0;shake=0;tumble=0;runPhase=0;
  event=null;burst=null;eventBox.hidden=true;burstBox.hidden=true;board.hidden=true;
  deck=shuffle(lines.slice());
  nextBoke=rand(15,25);
 }
-function supportAt(c,tPad=3*u){
+function supportAt(c,tPad=.6*u){
  for(const t of trains)if(c>=t.x-tPad&&c<=t.x+t.w+tPad)return t;
  return null;
+}
+function jumpHeight(){return clamp(ground*.36,21,32);}
+function jumpAir(spd,k){return clamp(92*Math.max(k,u)/Math.max(spd,1),.44,.82);}
+function jumpGravity(spd,k){const air=jumpAir(spd,k);return 8*jumpHeight()/(air*air);}
+function makeGap(k){
+ // Every gap must be too wide to run or fall across, and short enough
+ // for a full jump at the current pace, including 1.8x top speed.
+ const spd=Math.max(targetSpeed(),baseSpeed());
+ const air=jumpAir(spd,k);
+ const grav=jumpGravity(spd,k);
+ const landWindow=3.2*u;
+ const fallT=Math.sqrt(2*landWindow/Math.max(grav,1));
+ const minGap=spd*fallT+9*u;
+ const maxGap=Math.max(minGap+4*u, spd*air*.46);
+ return rand(minGap, Math.min(maxGap, minGap+11*u));
 }
 
 function resize(){
@@ -207,14 +222,18 @@ const G=()=>activeG;
 function jump(){
  const t=supportAt(center(),8*u);
  if(t&&t.k)lastK=t.k;
- const height=clamp(ground*.32,19,28);
- // The arc covers a predictable distance relative to the trains,
- // including while the scene eases down for a boke event.
- const air=clamp(62*lastK/Math.max(speed,1),.30,.82);
+ const height=jumpHeight();
+ // Longer air time and a lower arc keep the hop light, while a short
+ // press still cuts the rise so the jump stays snappy.
+ const air=jumpAir(speed,lastK);
  activeG=8*height/(air*air);
  vy=4*height/air;
- grounded=false;coyote=0;jumpBuffer=0;
+ grounded=false;coyote=0;jumpBuffer=0;jumpHeld=true;cutJump=false;
  if(!reduced.matches){squash=-1;dust(3);}
+}
+function releaseJump(){
+ jumpHeld=false;
+ if(!grounded&&vy>0){vy=Math.max(vy*.72,vy-18*u);cutJump=true;}
 }
 function dust(n){
  if(reduced.matches)return;
@@ -413,12 +432,16 @@ function update(dt){
  }
  if(!grounded){
   coyote-=dt;
-  vy-=G()*dt;
+  let g=G();
+  // Soften the apex so the hop floats without becoming sluggish.
+  if(Math.abs(vy)<22*u)g*=.58;
+  if(cutJump&&vy>0)g*=1.18;
+  vy-=g*dt;
   y+=vy*dt;
-  if(vy<=0&&y<=0&&y>=-7*u){
-   const t=supportAt(c,2*u);
+  if(vy<=0&&y<=0&&y>=-3.2*u){
+   const t=supportAt(c,.8*u);
    if(t){
-    y=0;vy=0;grounded=true;
+    y=0;vy=0;grounded=true;jumpHeld=false;cutJump=false;
     if(!reduced.matches){squash=1;shake=Math.max(shake,.65);dust(5);}
     if(jumpBuffer>0)jump();
    }
@@ -735,7 +758,7 @@ function action(){
  if(state==='over'){if(performance.now()-overAt<650)return;start();return;}
  if(state==='paused'){setState('running');kick();hudText();return;}
  if(grounded||coyote>0)jump();
- else jumpBuffer=.12;
+ else jumpBuffer=.11;
 }
 
 function tapSurface(surface){
@@ -743,18 +766,19 @@ function tapSurface(surface){
  surface.addEventListener('pointerdown',e=>{
   down={x:e.clientX,y:e.clientY,id:e.pointerId};
   e.stopPropagation();
+  action();
  });
  surface.addEventListener('pointerup',e=>{
   if(!down||down.id!==e.pointerId)return;
-  const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);
   down=null;
-  if(moved<12)action();
+  releaseJump();
  });
- surface.addEventListener('pointercancel',()=>{down=null;});
+ surface.addEventListener('pointercancel',()=>{down=null;releaseJump();});
 }
 tapSurface(strip);tapSurface(board);
 strip.addEventListener('click',e=>{if(e.detail===0)action();});
 strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(event&&state==='running')return;action();}});
+strip.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')releaseJump();});
 
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -770,6 +794,9 @@ window.addEventListener('keydown',e=>{
  if(a&&a!==document.body&&a!==document.documentElement&&a!==strip)return;
  e.preventDefault();
  if(!e.repeat)action();
+});
+window.addEventListener('keyup',e=>{
+ if(e.code==='Space'||e.key===' ')releaseJump();
 });
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
@@ -795,7 +822,7 @@ window.OsakaGame={
  play(){if(state==='idle'||state==='over')start();else if(state==='paused')action();},
  snapshot:()=>({
   mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
-  y,vy,grounded,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
+  y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
   collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),
   trains:trains.map(t=>({x:t.x,w:t.w})),plates:plates.map(p=>({...p})),
   event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null

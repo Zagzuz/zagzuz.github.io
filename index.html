@@ -193,7 +193,7 @@
    if(window.OsakaGame||e.target.closest('a,button,input'))return;
    load().then(()=>window.OsakaGame.play()).catch(()=>{});
  };
- strip.addEventListener('pointerup',early);
+ strip.addEventListener('pointerdown',early);
 })();
 </script>
 <script src="widgets.js" defer></script>
