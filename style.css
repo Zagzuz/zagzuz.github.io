@@ -1110,9 +1110,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 
 /* Momotaro and the oni stand on the street itself, with no panel. */
-.tale { position:absolute; left:50%; bottom:6px; z-index:3; width:min(440px, 92vw); height:auto;
+.tale { position:absolute; left:50%; bottom:4px; z-index:4; width:auto; height:auto;
   transform:translateX(-50%); pointer-events:none; background:transparent;
   image-rendering:pixelated; image-rendering:crisp-edges; }
 @media (max-width:759px) {
-  .tale { bottom:2px; width:min(360px, 94vw); }
+  .tale { bottom:2px; }
 }

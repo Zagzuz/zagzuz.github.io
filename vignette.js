@@ -100,21 +100,31 @@
     ctx.imageSmoothingEnabled = false;
 
     // 0 approach, 1 close in, 2 clash, 3 recoil, then loop.
-    const momoX = [62, 70, 76, 68][frame];
-    const oniX = [128, 120, 114, 122][frame];
+    const momoX = [0, 8, 14, 6][frame];
+    const oniX = [62, 54, 48, 56][frame];
     const pose = frame === 3 ? 3 : frame;
     ctx.fillStyle = th.shade;
-    ctx.fillRect(momoX + 4, 78, 16, 2);
-    ctx.fillRect(oniX + 6, 78, 16, 2);
-    blit(momo, momoX, 58);
-    sword(momoX + 20, 64, pose);
-    oni(oniX, 50, pose === 3 ? 0 : pose);
+    ctx.fillRect(momoX + 4, 40, 16, 2);
+    ctx.fillRect(oniX + 6, 40, 16, 2);
+    blit(momo, momoX, 22);
+    sword(momoX + 20, 28, pose);
+    oni(oniX, 10, pose === 3 ? 0 : pose);
     if (frame === 2) {
       ctx.fillStyle = th.spark;
-      ctx.fillRect(104, 66, 3, 3);
-      ctx.fillRect(108, 63, 2, 2);
-      ctx.fillRect(102, 70, 2, 2);
+      ctx.fillRect(42, 28, 3, 3);
+      ctx.fillRect(46, 25, 2, 2);
+      ctx.fillRect(40, 32, 2, 2);
     }
+  }
+
+  function fit() {
+    const pad = 8;
+    const maxScale = Math.max(1, Math.floor((window.innerWidth - pad) / W));
+    // Previous desktop draw was 2 CSS px per art pixel. 5 is about 2.5x; 4 is 2x.
+    const want = window.innerWidth >= 760 ? 5 : 4;
+    const scale = Math.max(1, Math.min(want, maxScale));
+    canvas.style.width = (W * scale) + 'px';
+    canvas.style.height = (H * scale) + 'px';
   }
 
   let frame = 2, last = 0, raf = 0, visible = true;
@@ -140,7 +150,9 @@
     raf = 0;
   }
 
+  fit();
   draw(reduced.matches ? 2 : 0);
+  window.addEventListener('resize', fit);
   if (window.IntersectionObserver) {
     new IntersectionObserver((entries) => {
       visible = entries[0] && entries[0].isIntersecting;
