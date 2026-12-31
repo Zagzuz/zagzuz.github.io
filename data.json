@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-31T05:55:02Z",
+  "film": {
+    "title": "Placeholder film",
+    "year": null,
+    "url": "https://boxd.it/6rS0X",
+    "image": "assets/film-placeholder.svg",
+    "placeholder": true,
+    "source": "placeholder"
+  },
+  "github": {
+    "url": "https://github.com/Zagzuz",
+    "public_repos": 10,
+    "followers": 0,
+    "stars": 0,
+    "languages": [
+      "Rust",
+      "JavaScript",
+      "Python"
+    ],
+    "repos": [
+      {
+        "name": "telegram-groq-bot",
+        "language": "Rust",
+        "stars": 0,
+        "updated": "2026-11-17",
+        "url": "https://github.com/Zagzuz/telegram-groq-bot"
+      },
+      {
+        "name": "selected-text-notes",
+        "language": "JavaScript",
+        "stars": 0,
+        "updated": "2026-08-08",
+        "url": "https://github.com/Zagzuz/selected-text-notes"
+      },
+      {
+        "name": "shop-flow",
+        "language": "Rust",
+        "stars": 0,
+        "updated": "2024-01-29",
+        "url": "https://github.com/Zagzuz/shop-flow"
+      }
+    ]
+  },
+  "x": {
+    "text": "まぁ、一気に読んじゃった自分が悪いけど",
+    "date": "2026-10-08",
+    "url": "https://x.com/zagzuz/status/2108232547557916792"
+  }
+}

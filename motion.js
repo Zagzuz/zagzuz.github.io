@@ -1,0 +1,64 @@
+// Neon sign assembly: each character of the name flickers on in turn,
+// and scatters slightly away from the pointer. Text stays real text.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const h1 = document.querySelector('h1');
+const sparks = new Set();
+let letters = [];
+function split() {
+  letters = [];
+  for (const span of h1.querySelectorAll(':scope > span')) {
+    if (span.querySelector('.px')) continue;
+    const text = span.textContent;
+    span.textContent = '';
+    for (const chr of text) {
+      const s = document.createElement('span');
+      s.className = 'px';
+      s.textContent = chr === ' ' ? '\u00a0' : chr;
+      span.append(s);
+      letters.push(s);
+    }
+  }
+}
+function assemble() {
+  for (const l of letters) l.getAnimations().forEach(a => a.cancel());
+  if (reduced.matches) return;
+  letters.filter(l => l.offsetParent).forEach((l, i) => {
+    l.animate(
+      [{opacity:0},{opacity:1},{opacity:.2},{opacity:1},{opacity:.4},{opacity:1}],
+      {duration:420, delay:150 + i*70, easing:'steps(1)', fill:'backwards'});
+  });
+}
+split();
+assemble();
+new MutationObserver(assemble).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+let last = 0;
+function burst(event) {
+  if (reduced.matches) return;
+  if (event.target.closest && event.target.closest('#strip')) return;
+  if (event.type === 'pointermove' && event.timeStamp - last < 40) return;
+  last = event.timeStamp;
+  for (const l of letters) {
+    if (!l.offsetParent) continue;
+    const r = l.getBoundingClientRect();
+    const dx = r.left + r.width/2 - event.clientX, dy = r.top + r.height/2 - event.clientY;
+    const d = Math.hypot(dx, dy);
+    if (d < 90) {
+      const k = (1 - d/90) * 10;
+      l.animate([{transform:'translate('+(dx/(d||1))*k+'px,'+(dy/(d||1))*k+'px)', filter:'brightness(1.6)'}, {transform:'none'}],
+        {duration:520, easing:'steps(4)'});
+    }
+  }
+  if (event.type === 'pointerdown') {
+    for (let i = 0; i < 12 && sparks.size < 40; i++) {
+      const spark = document.createElement('i');
+      spark.className = 'spark';
+      spark.style.cssText = 'position:fixed;width:5px;height:5px;pointer-events:none;z-index:5;background:' + (i%2 ? '#ff7aa8' : '#7df9ff') + ';left:' + event.clientX + 'px;top:' + event.clientY + 'px';
+      document.body.append(spark);
+      sparks.add(spark);
+      const a = spark.animate([{transform:'none'}, {transform:'translate('+(Math.random()*120-60)+'px,'+(Math.random()*120-60)+'px)', opacity:0}], {duration:560, easing:'steps(8)'});
+      a.onfinish = () => { spark.remove(); sparks.delete(spark); };
+    }
+  }
+}
+window.addEventListener('pointermove', burst);
+window.addEventListener('pointerdown', burst);

@@ -1,0 +1,86 @@
+[
+  {
+    "boke": "終点は、月です。",
+    "tsukkomi": "どこ行くねん！",
+    "en": "Last stop: the Moon.",
+    "tsukkomi_en": "Where are you going?!",
+    "en_review": true
+  },
+  {
+    "boke": "気分で止まります。",
+    "tsukkomi": "止まんな！",
+    "en": "Stops whenever it feels like it.",
+    "tsukkomi_en": "Don't stop!",
+    "en_review": true
+  },
+  {
+    "boke": "寝てたら家に着く。",
+    "tsukkomi": "何周すんねん！",
+    "en": "Fall asleep and I'll get home.",
+    "tsukkomi_en": "How many loops?!",
+    "en_review": true
+  },
+  {
+    "boke": "顔パスで。",
+    "tsukkomi": "誰やねん！",
+    "en": "Let me through on face alone.",
+    "tsukkomi_en": "Who are you?!",
+    "en_review": true
+  },
+  {
+    "boke": "ICOCAにたこ焼きチャージ。",
+    "tsukkomi": "食いもんちゃう！",
+    "en": "Loaded takoyaki onto my ICOCA.",
+    "tsukkomi_en": "That's food!",
+    "en_review": true
+  },
+  {
+    "boke": "大阪城、引っ越したで。",
+    "tsukkomi": "城は動かん！",
+    "en": "Osaka Castle moved house.",
+    "tsukkomi_en": "Castles don't move!",
+    "en_review": true
+  },
+  {
+    "boke": "優先席は寝る席や。",
+    "tsukkomi": "ちゃうわ！",
+    "en": "Priority seats are for sleeping.",
+    "tsukkomi_en": "No, they're not!",
+    "en_review": true
+  },
+  {
+    "boke": "降りる駅はくじ引き。",
+    "tsukkomi": "真面目にせえ！",
+    "en": "My stop is picked by lottery.",
+    "tsukkomi_en": "Take this seriously!",
+    "en_review": true
+  },
+  {
+    "boke": "吊り革で筋トレ中。",
+    "tsukkomi": "ジムちゃうねん！",
+    "en": "Working out on the hand strap.",
+    "tsukkomi_en": "This isn't a gym!",
+    "en_review": true
+  },
+  {
+    "boke": "運転士、うちのおかん。",
+    "tsukkomi": "なんでやねん！",
+    "en": "The driver's my mum.",
+    "tsukkomi_en": "Come on!",
+    "en_review": true
+  },
+  {
+    "boke": "鶴橋、匂いで満腹。",
+    "tsukkomi": "食べてへんやろ！",
+    "en": "Tsuruhashi's smell filled me up.",
+    "tsukkomi_en": "You haven't eaten!",
+    "en_review": true
+  },
+  {
+    "boke": "10分遅れ。…来週の。",
+    "tsukkomi": "遅れすぎや！",
+    "en": "10 minutes late. Next week.",
+    "tsukkomi_en": "Way too late!",
+    "en_review": true
+  }
+]
