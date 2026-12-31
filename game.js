@@ -776,6 +776,35 @@ function tapSurface(surface){
  surface.addEventListener('pointercancel',()=>{down=null;releaseJump();});
 }
 tapSurface(strip);tapSurface(board);
+
+// During a run, a press anywhere else on the page jumps too. Interactive
+// controls keep their own behavior, and a drag that becomes a scroll cuts the hop.
+const jumpSkip='a,button,input,textarea,label,select,[role=button],#language,.loop-choice';
+let pageJump=null;
+function cutPageJump(id){
+ if(!pageJump||(id!=null&&pageJump.id!==id))return;
+ pageJump=null;
+ jumpBuffer=0;
+ releaseJump();
+}
+document.addEventListener('pointerdown',e=>{
+ if(state!=='running')return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ if(e.target.closest&&e.target.closest(jumpSkip))return;
+ pageJump={x:e.clientX,y:e.clientY,id:e.pointerId};
+ if(grounded||coyote>0)jump();
+ else jumpBuffer=.11;
+});
+document.addEventListener('pointermove',e=>{
+ if(!pageJump||pageJump.id!==e.pointerId)return;
+ if(Math.hypot(e.clientX-pageJump.x,e.clientY-pageJump.y)>10)cutPageJump(e.pointerId);
+});
+document.addEventListener('pointerup',e=>{
+ if(!pageJump||pageJump.id!==e.pointerId)return;
+ pageJump=null;
+ releaseJump();
+});
+document.addEventListener('pointercancel',e=>cutPageJump(e.pointerId));
 strip.addEventListener('click',e=>{if(e.detail===0)action();});
 strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(event&&state==='running')return;action();}});
 strip.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')releaseJump();});
