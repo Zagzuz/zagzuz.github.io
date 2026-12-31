@@ -57,6 +57,14 @@
       d.hidden = false;
     }
     if (typeof x.url === 'string' && /^https:\/\/(x|twitter)\.com\//.test(x.url)) $('x-link').href = x.url;
+    const photo = $('x-photo');
+    if (photo && typeof x.image === 'string' && /^https:\/\/pbs\.twimg\.com\//.test(x.image)) {
+      photo.onload = () => { photo.hidden = false; };
+      photo.onerror = () => { photo.hidden = true; photo.removeAttribute('src'); };
+      photo.src = x.image;
+    } else if (photo) {
+      photo.hidden = true;
+    }
   }
 
   fetch('data.json', { cache: 'no-cache' })
