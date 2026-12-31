@@ -114,27 +114,28 @@ function geometry(){
  return clamp(targetSpeed()/reference,1,1.8);
 }
 function spawnTrain(x,initial=false){
- const count=initial?4:2+Math.floor(Math.random()*3);
+ const count=initial?4:3+Math.floor(Math.random()*4);
  const id=++trainSerial;
  const g=initial?1:geometry();
  const k=u*Math.pow(g,.72);
+ const cars=[];
+ let w=0;
  for(let i=0;i<count;i++){
-  const w=(initial&&i===0?Math.max(108*k,targetSpeed()*.92):Math.max(rand(54,108)*k,targetSpeed()*rand(.62,1.08)));
-  trains.push({x,w,id,first:i===0,last:i===count-1,k});
-  x+=w;
-  if(i<count-1)x+=makeGap(k);
+  const cw=Math.max(rand(34,48)*k, targetSpeed()*rand(.22,.30));
+  cars.push(cw);
+  w+=cw;
  }
- lastCarEnd=x;
- const gap=makeGap(k);
+ trains.push({x,w,id,k,cars});
+ lastCarEnd=x+w;
+ const gap=initial?makeGap(k,'medium'):makeGap(k);
  if(initial){
-  addPlate(trains[2].x+trains[2].w*.5,0);
+  addPlate(x+w*.42,0);
  }else if(id%2===0){
-  addPlate(x+gap/2,14*u);
+  addPlate(x+w+gap/2,14*u);
  }else{
-  const t=trains[trains.length-1];
-  addPlate(t.x+t.w*.5,id%3===0?12*u:4*u);
+  addPlate(x+w*.55,id%3===0?12*u:4*u);
  }
- return x+gap;
+ return x+w+gap;
 }
 let nextX=0;
 function addPlate(x,lift){
@@ -145,13 +146,13 @@ function fillTrack(){
  while(nextX<W+100)nextX=spawnTrain(nextX);
 }
 function resetWorld(){
- trains=[];plates=[];particles=[];nextPlate=0;trainSerial=0;
+ trains=[];plates=[];particles=[];nextPlate=0;trainSerial=0;gapSerial=0;
  elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
  fillTrack();
  // Guarantee a roof under the starting character.
  const c=center();
- if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,first:true,last:true});}
+ if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,k:u,cars:[50*u,50*u]});}
  y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;jumpHeld=false;cutJump=false;lastK=u;
  bonus=0;collected=0;combo=0;bestCombo=0;hits=0;asked=0;
  squash=0;shake=0;tumble=0;runPhase=0;
@@ -166,17 +167,45 @@ function supportAt(c,tPad=.6*u){
 function jumpHeight(){return clamp(ground*.36,21,32);}
 function jumpAir(spd,k){return clamp(92*Math.max(k,u)/Math.max(spd,1),.44,.82);}
 function jumpGravity(spd,k){const air=jumpAir(spd,k);return 8*jumpHeight()/(air*air);}
-function makeGap(k){
- // Every gap must be too wide to run or fall across, and short enough
- // for a full jump at the current pace, including 1.8x top speed.
+let gapSerial=0;
+function jumpReach(spd,k,hold){
+ // Apex hang makes the real hop longer than the base air time.
+ // A short tap cuts the rise, so it travels less far than a held jump.
+ const air=jumpAir(spd,k);
+ // Distance a jump can carry after leaving the roof edge.
+ const full=spd*air*1.02;
+ return hold?full:full*.80;
+}
+function makeGap(k,force){
+ // Gaps sit between whole trains. Short hops clear the short ones; wide
+ // gaps need a held jump. Every gap is too wide to run across and still
+ // clearable with a full jump at the current speed.
  const spd=Math.max(targetSpeed(),baseSpeed());
  const air=jumpAir(spd,k);
  const grav=jumpGravity(spd,k);
  const landWindow=3.2*u;
  const fallT=Math.sqrt(2*landWindow/Math.max(grav,1));
  const minGap=spd*fallT+9*u;
- const maxGap=Math.max(minGap+4*u, spd*air*.46);
- return rand(minGap, Math.min(maxGap, minGap+11*u));
+ const tap=jumpReach(spd,k,false);
+ const full=Math.max(minGap+6*u, jumpReach(spd,k,true));
+ const kind=force||(['short','medium','wide','medium'][gapSerial++%4]);
+ let lo,hi;
+  if(kind==='short'){
+  lo=minGap;
+  hi=Math.max(lo+2*u, Math.min(tap*.78, full*.62));
+ }else if(kind==='wide'){
+  lo=Math.max(minGap+4*u, tap*1.06);
+  hi=Math.max(lo+2*u, full*.90);
+ }else{
+  lo=Math.max(minGap+2*u, tap*.84);
+  hi=Math.max(lo+2*u, Math.min(tap*.98, full*.78));
+ }
+ if(hi<lo){lo=minGap;hi=Math.max(minGap+2*u, full*.86);}
+ if(hi>full*.92) hi=full*.92;
+ if(lo>hi) lo=Math.max(minGap, hi-2*u);
+ const gap=rand(lo,hi);
+ makeGap.last=kind;
+ return gap;
 }
 
 function resize(){
@@ -199,7 +228,7 @@ function resize(){
   const ratio=oldS/S;
   const oldCenter=oldW<300?Math.max(6,oldW*.055):Math.max(14,Math.min(oldW*.18,110));
   const nc=playerX();
-  for(const t of trains){t.x=nc+(t.x-oldCenter)*ratio;t.w*=ratio;}
+  for(const t of trains){t.x=nc+(t.x-oldCenter)*ratio;t.w*=ratio;if(t.cars)t.cars=t.cars.map(cw=>cw*ratio);}
   for(const p of plates)p.x=nc+(p.x-oldCenter)*ratio;
   nextX=nc+(nextX-oldCenter)*ratio;
   speed*=ratio;y=oldY;
@@ -442,7 +471,7 @@ function update(dt){
    const t=supportAt(c,.8*u);
    if(t){
     y=0;vy=0;grounded=true;jumpHeld=false;cutJump=false;
-    if(!reduced.matches){squash=1;shake=Math.max(shake,.65);dust(5);}
+    squash=0;shake=0;
     if(jumpBuffer>0)jump();
    }
   }
@@ -615,24 +644,56 @@ function drawBokeScene(){
   }
  }
 }
+function drawWheel(cx,cy,r,spin){
+ rect(cx-r,cy-r,r*2,r*2,'#1b1b24');
+ rect(cx-r+1,cy-1,r*2-2,2,'#8d8698');
+ const a=spin, dx=Math.cos(a)* (r-1), dy=Math.sin(a)*(r-1);
+ rect(cx+dx-0.6,cy+dy-0.6,1.4,1.4,'#d9d0c4');
+ rect(cx-dx-0.6,cy-dy-0.6,1.4,1.4,'#d9d0c4');
+}
 function drawTrain(t){
- const k=u,x=t.x,b=ground,top=roof();
- if(x>W+2||x+t.w<-2)return;
- rect(x,top,t.w,17*k,'#f08a32');
- rect(x,top,t.w,2.5*k,'#ffd2a1');
- rect(x,top+2.5*k,t.w,1*k,'#d96d22');
- rect(x,top+4*k,t.w,7*k,'#f39a45');
- for(let j=4*k;j<t.w-8*k;j+=12*k){
-  rect(x+j,top+4.5*k,8*k,6*k,'#2a3148');
-  rect(x+j+1*k,top+5.5*k,6*k,4*k,theme().stars?'#f4d99e':'#ffe7a8');
+ const k=t.k||u,b=ground,top=roof();
+ if(t.x>W+2||t.x+t.w<-2)return;
+ const cars=t.cars&&t.cars.length?t.cars:[t.w];
+ const spin=reduced.matches?0:travel*0.18;
+ let x=t.x;
+ for(let i=0;i<cars.length;i++){
+  const cw=cars[i], head=i===0, tail=i===cars.length-1;
+  const bob=reduced.matches?0:Math.sin(travel*.07+i*1.3)*.45*k;
+  const bodyTop=top+bob;
+  rect(x,bodyTop,cw,17*k,'#f08a32');
+  rect(x,bodyTop+2.5*k,cw,1*k,'#d96d22');
+  rect(x,bodyTop+4*k,cw,7*k,'#f39a45');
+  const lit=theme().stars?'#f4d99e':'#ffe7a8';
+  const dim=theme().stars?'#6d5a3a':'#c9844a';
+  for(let j=5*k;j<cw-9*k;j+=11*k){
+   const pass=Math.floor((travel+x+j)/18)%3;
+   rect(x+j,bodyTop+4.5*k,7*k,6*k,'#2a3148');
+   rect(x+j+1*k,bodyTop+5.5*k,5*k,4*k,pass===0?lit:dim);
+  }
+  rect(x,bodyTop+12*k,cw,1.5*k,'#fff0d2');
+  rect(x,bodyTop+15*k,cw,2*k,'#b95728');
+  if(head){
+   rect(x,bodyTop+3*k,3*k,12*k,'#ffd2a1');
+   rect(x+1*k,bodyTop+6*k,4*k,4*k,'#2a3148');
+   rect(x+1.5*k,bodyTop+7*k,2.5*k,2.5*k,lit);
+  }
+  if(tail){
+   rect(x+cw-3*k,bodyTop+3*k,3*k,12*k,'#c85d25');
+   rect(x+cw-5*k,bodyTop+6*k,3.5*k,4*k,'#2a3148');
+  }
+  drawWheel(x+8*k,b-2.2*k,2.3*k,spin+i);
+  drawWheel(x+cw-8*k,b-2.2*k,2.3*k,spin+i+.8);
+  if(!tail){
+   const gx=x+cw;
+   rect(gx-1.2*k,top+5*k,2.4*k,9*k,'#3a3348');
+   rect(gx-.6*k,top+6*k,1.2*k,7*k,'#6d657c');
+   rect(gx-1.6*k,b-5*k,3.2*k,1.4*k,'#81778a');
+  }
+  x+=cw;
  }
- rect(x,top+12*k,t.w,1.5*k,'#fff0d2');
- rect(x,top+15*k,t.w,2*k,'#b95728');
- rect(x+4*k,b-3*k,5*k,3*k,'#1b1b24');
- rect(x+t.w-9*k,b-3*k,5*k,3*k,'#1b1b24');
- if(t.last)rect(x+t.w-2*k,top,2*k,15*k,'#c85d25');
- // coupler between cars of the same train
- if(!t.last)rect(x+t.w,b-5*k,2*k,1.5*k,'#81778a');
+ // Continuous roof so the joins stay runnable.
+ rect(t.x,top,t.w,2.5*k,'#ffd2a1');
 }
 function drawPlate(p){
  ctx.font='700 '+Math.max(6.5,11/S)+'px "BIZ UDGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
@@ -650,9 +711,7 @@ const streaks=Array.from({length:18},(_,i)=>({x:hash(i,3),y:hash(i,7),len:.4+has
 function draw(){
  const sx=canvas.width/W,sy=canvas.height/H;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
- let shx=0,shy=0;
- if(shake>0&&!reduced.matches){shx=Math.sin(amb*90)*shake*.8;shy=Math.cos(amb*75)*shake*1.2;}
- ctx.setTransform(sx,0,0,sy,shx*sx,shy*sy);
+ ctx.setTransform(sx,0,0,sy,0,0);
  ctx.imageSmoothingEnabled=false;
  drawScene();
 
@@ -853,7 +912,7 @@ window.OsakaGame={
   mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
   y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
   collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),
-  trains:trains.map(t=>({x:t.x,w:t.w})),plates:plates.map(p=>({...p})),
+  trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(p=>({...p})),
   event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null
  })
 };
