@@ -10,22 +10,15 @@
   },
   "github": {
     "url": "https://github.com/Zagzuz",
-    "public_repos": 11,
+    "public_repos": 10,
     "followers": 0,
     "stars": 0,
     "languages": [
-      "JavaScript",
       "Rust",
+      "JavaScript",
       "Python"
     ],
     "repos": [
-      {
-        "name": "zagzuz.github.io",
-        "language": "JavaScript",
-        "stars": 0,
-        "updated": "2026-12-31",
-        "url": "https://github.com/Zagzuz/zagzuz.github.io"
-      },
       {
         "name": "telegram-groq-bot",
         "language": "Rust",
@@ -39,6 +32,13 @@
         "stars": 0,
         "updated": "2026-08-08",
         "url": "https://github.com/Zagzuz/selected-text-notes"
+      },
+      {
+        "name": "shop-flow",
+        "language": "Rust",
+        "stars": 0,
+        "updated": "2024-01-29",
+        "url": "https://github.com/Zagzuz/shop-flow"
       }
     ]
   },

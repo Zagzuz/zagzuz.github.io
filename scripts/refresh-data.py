@@ -5,7 +5,8 @@ Sources (refresh time only; the page itself makes no API calls):
   * Letterboxd RSS: latest watched film. If the feed has no films, the film
     widget falls back to the Letterboxd profile link.
   * GitHub REST API: public user metrics and the most recently pushed public
-    repos. Forks, private repos, and "butai" are excluded.
+    repos. Forks, private repos, "butai", and the site repo
+    "zagzuz.github.io" are excluded.
   * X: not fetched here. The existing "x" entry in data.json is kept; it is
     filled separately.
 Film images: og:image of the film page is downloaded into ../assets/ so the
@@ -33,7 +34,7 @@ UA = {"User-Agent": "ruslan-site-refresh/1.0"}
 LETTERBOXD = "https://letterboxd.com/saigo_takamori/rss/"
 LETTERBOXD_PROFILE = "https://boxd.it/6rS0X"
 GH_USER = "Zagzuz"
-EXCLUDE_REPOS = {"butai"}
+EXCLUDE_REPOS = {"butai", "zagzuz.github.io"}
 EPOCH = datetime.min.replace(tzinfo=timezone.utc)
 
 EMPTY_FILM = {
