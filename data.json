@@ -1,24 +1,31 @@
 {
-  "generated": "2026-12-31T05:55:02Z",
+  "generated": "2026-12-31T07:02:20Z",
   "film": {
-    "title": "Placeholder film",
+    "title": "Letterboxd",
     "year": null,
     "url": "https://boxd.it/6rS0X",
-    "image": "assets/film-placeholder.svg",
+    "image": null,
     "placeholder": true,
-    "source": "placeholder"
+    "source": "letterboxd"
   },
   "github": {
     "url": "https://github.com/Zagzuz",
-    "public_repos": 10,
+    "public_repos": 11,
     "followers": 0,
     "stars": 0,
     "languages": [
-      "Rust",
       "JavaScript",
+      "Rust",
       "Python"
     ],
     "repos": [
+      {
+        "name": "zagzuz.github.io",
+        "language": "JavaScript",
+        "stars": 0,
+        "updated": "2026-12-31",
+        "url": "https://github.com/Zagzuz/zagzuz.github.io"
+      },
       {
         "name": "telegram-groq-bot",
         "language": "Rust",
@@ -32,13 +39,6 @@
         "stars": 0,
         "updated": "2026-08-08",
         "url": "https://github.com/Zagzuz/selected-text-notes"
-      },
-      {
-        "name": "shop-flow",
-        "language": "Rust",
-        "stars": 0,
-        "updated": "2024-01-29",
-        "url": "https://github.com/Zagzuz/shop-flow"
       }
     ]
   },
