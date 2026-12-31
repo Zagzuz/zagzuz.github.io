@@ -31,7 +31,7 @@ let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
 let nextPlate=0,nextBoke=18,event=null,burst=null,lines=[];
-let squash=0,shake=0,tumble=0,runPhase=0,lastVariant=-1;
+let squash=0,shake=0,tumble=0,runPhase=0,lastVariant=-1,startFx=0;
 let bgTrainX=null,bgTrainWait=2.5;
 const bestKey='ruslan-osaka-loopline-best';
 let bests={score:0,distance:0,plates:0,combo:0,topSpeed:0};
@@ -150,8 +150,16 @@ function resetWorld(){
  elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
  fillTrack();
- // Guarantee a roof under the starting character.
+ // Start near the middle of the first car, not at its end.
  const c=center();
+ const first=trains[0];
+ if(first&&first.cars&&first.cars.length){
+  const shift=c-(first.x+first.cars[0]/2);
+  for(const t of trains)t.x+=shift;
+  for(const p of plates)p.x+=shift;
+  nextX+=shift;
+ }
+ // Guarantee a roof under the starting character.
  if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,k:u,cars:[50*u,50*u]});}
  y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;jumpHeld=false;cutJump=false;lastK=u;
  bonus=0;collected=0;combo=0;bestCombo=0;hits=0;asked=0;
@@ -243,6 +251,7 @@ function start(){
  if(state!=='idle')ch=pick(chars);
  syncScene();resetWorld();setState('running');
  topSpeed=speed;
+ startFx=reduced.matches?0:1.3;
  hudText();kick();
 }
 let activeG=370;
@@ -433,6 +442,7 @@ function endBoke(result){
 function update(dt){
  if(state!=='running')return;
  elapsed+=dt;
+ if(startFx>0)startFx=Math.max(0,startFx-dt);
  if(event){
   event.time+=dt;
   if(event.time>=event.limit)endBoke('timeout');
@@ -695,6 +705,75 @@ function drawTrain(t){
  // Continuous roof so the joins stay runnable.
  rect(t.x,top,t.w,2.5*k,'#ffd2a1');
 }
+function startLightPhase(){
+ const fade=startFx>0.28?1:startFx/0.28;
+ const t=1-startFx/1.3;
+ // Lamps come on from the left, so the cast shadow leans the other way and then settles.
+ const lean=(0.5-t)*14;
+ return {fade,t,lean};
+}
+function drawStartShadows(){
+ const {fade,lean}=startLightPhase();
+ for(const tr of trains){
+  if(tr.x>W||tr.x+tr.w<0)continue;
+  ctx.globalAlpha=0.22*fade;
+  rect(tr.x+lean-4,ground+0.1,tr.w+8,3.6,'#07060f');
+  ctx.globalAlpha=0.38*fade;
+  rect(tr.x+lean,ground+0.5,tr.w,1.8,'#07060f');
+ }
+ const sx=playerX()+2+lean*0.45;
+ ctx.globalAlpha=0.22*fade;
+ rect(sx-3,roof()-y-0.4,22*u,3.0,'#1a120c');
+ ctx.globalAlpha=0.40*fade;
+ rect(sx,roof()-y+0.2,17*u,1.8,'#1a120c');
+ ctx.globalAlpha=1;
+}
+function drawHeadlight(hx,hy,fade,t){
+ const flick=0.72+0.28*Math.sin(t*Math.PI*10);
+ const sweep=Math.sin(t*Math.PI)*14;
+ ctx.globalAlpha=fade*flick;
+ rect(hx-2.2,hy-1.6,6.4,5.2,'#fff8d8');
+ ctx.globalAlpha=0.28*fade*flick;
+ ctx.fillStyle='#fff4cc';
+ ctx.beginPath();
+ ctx.moveTo(hx,hy+1.4);
+ ctx.lineTo(hx-46-sweep,hy-16);
+ ctx.lineTo(hx-46-sweep,hy+22);
+ ctx.closePath();
+ ctx.fill();
+ ctx.globalAlpha=1;
+}
+function drawStartLights(){
+ const {fade,t}=startLightPhase();
+ const lamps=W<300?3:4;
+ for(let i=0;i<lamps;i++){
+  const x=18+i*(W/(lamps+0.15));
+  const on=t>0.05+i*0.1;
+  rect(x,2,2.6,22,'#2c2a52');
+  rect(x-1.6,0.6,5.8,2.4,'#2c2a52');
+  if(!on)continue;
+  ctx.globalAlpha=0.98*fade;
+  rect(x-6.2,18.5,15,6.4,'#ffe7a1');
+  rect(x-3.6,19.8,9.8,3.6,'#fff8d8');
+  ctx.globalAlpha=0.26*fade;
+  rect(x-15,23,32,22,'#ffe7a1');
+  ctx.globalAlpha=1;
+ }
+ let lit=false;
+ const hy=roof()+6.5*u;
+ for(const train of trains){
+  const nose=train.x+1.5;
+  if(train.x+train.w<0||nose>W+6)continue;
+  if(nose<-10)continue;
+  drawHeadlight(Math.max(nose,4),hy,fade,t);
+  lit=true;
+ }
+ // Keep a short beam on screen after the first nose has scrolled off.
+ if(!lit){
+  const passing=trains.find(tr=>tr.x<8&&tr.x+tr.w>18);
+  if(passing)drawHeadlight(3.2,hy,fade*0.85,t);
+ }
+}
 function drawPlate(p){
  ctx.font='700 '+Math.max(6.5,11/S)+'px "BIZ UDGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -731,6 +810,8 @@ function draw(){
  vignette.style.opacity=intensity.toFixed(3);
 
  for(const t of trains)drawTrain(t);
+ if(startFx>0&&!reduced.matches)drawStartShadows();
+ if(startFx>0&&!reduced.matches)drawStartLights();
  for(const p of plates)drawPlate(p);
  for(const p of particles){
   ctx.globalAlpha=clamp(p.life/p.max,0,1);

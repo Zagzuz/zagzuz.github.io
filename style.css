@@ -620,6 +620,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .scaffold .label { color:#5a4a1a; font-size:14px; }
 .scaffold .value { font-size:22px; color:#1d1a12; }
 .scaffold .soon { font-size:15px; }
+.butai-desc { display:block; max-width:28em; margin-top:2px; color:#3d3420; font-size:13px; line-height:1.4; font-weight:600; text-wrap:pretty; }
+@media (max-width:759px) {
+  .butai-desc { max-width:100%; font-size:12px; }
+}
 .kansai, .scaffold .kansai { display:block; width:100%; max-width:240px; height:88px; margin-top:6px; image-rendering:pixelated; background:#1b2f4a; border:3px solid #8d8a80; }
 .cones { position:absolute; left:20px; bottom:0; display:flex; gap:10px; z-index:3; }
 .cones i { width:14px; height:18px; background:linear-gradient(#f28c28 0 60%, #fff1d6 60% 72%, #f28c28 72%); clip-path:polygon(50% 0, 100% 100%, 0 100%); }
