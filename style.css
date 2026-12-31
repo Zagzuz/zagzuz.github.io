@@ -965,3 +965,123 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
  @keyframes loop-pop { 0% { opacity:0; transform:scale(.3) rotate(-6deg); } 60% { opacity:1; transform:scale(1.12) rotate(2deg); } 100% { opacity:1; transform:scale(1) rotate(0); } }
  .loop-choice.pop { animation:loop-pop .28s cubic-bezier(.2,.9,.3,1.2) both; }
 }
+
+/* Wider street: bigger widgets, then quiet pixel filler in leftover gaps. */
+.scenery { display:none; }
+@media (min-width:760px) {
+  .town { width:min(100%, 1880px); padding:48px 18px 12px; }
+  .scenery { display:block; position:absolute; inset:0; pointer-events:none; z-index:0; }
+  .scenery i { position:absolute; display:block; }
+  .far-block { bottom:auto; top:18px; background:var(--far); opacity:.55; }
+  .fb1 { left:2%; width:9%; height:28px; }
+  .fb2 { left:18%; width:7%; height:36px; background:var(--far2); }
+  .fb3 { right:16%; width:8%; height:32px; }
+  .fb4 { right:3%; width:10%; height:24px; background:var(--far2); }
+  .rowhouse { width:54px; height:78px; background:#2a274c; border:3px solid #1a1838; box-shadow:3px 3px 0 #07060f66; }
+  .rowhouse::before { content:""; position:absolute; left:8px; right:8px; top:12px; height:10px; background:var(--win); box-shadow:0 18px 0 var(--winDim), 0 36px 0 var(--win); opacity:.85; }
+  .rowhouse::after { content:""; position:absolute; left:18px; bottom:0; width:16px; height:22px; background:#3a2040; }
+  .shopfront { width:62px; height:70px; background:#3a2a38; border:3px solid #241820; }
+  .shopfront::before { content:""; position:absolute; left:6px; right:6px; top:0; height:16px;
+    background:repeating-linear-gradient(90deg, #c45a6a 0 10px, #f0d2c4 10px 20px); }
+  .shopfront::after { content:""; position:absolute; left:10px; right:10px; bottom:8px; height:28px; background:#1a1428; box-shadow:inset 0 0 0 2px #5a4a58; }
+  .pole { width:5px; height:92px; background:#4a4678; }
+  .pole::before { content:""; position:absolute; left:-10px; top:8px; width:26px; height:3px; background:#3a3660; box-shadow:0 10px 0 #3a3660; }
+  .pole::after { content:""; position:absolute; left:-18px; top:6px; width:42px; height:18px; border-bottom:2px solid #0c0b1c88; border-radius:0 0 50% 50%; }
+  .plant { width:16px; height:22px; background:#3d6b4a; box-shadow:0 10px 0 #6a4030; }
+  .plant::before { content:""; position:absolute; left:5px; top:-8px; width:6px; height:10px; background:#5cb85c; }
+  .scenery .bike { width:44px; height:26px;
+    background:
+      radial-gradient(circle at 8px 18px, transparent 0 4px, #c9c2ea 4.5px 6px, transparent 6.5px),
+      radial-gradient(circle at 36px 18px, transparent 0 4px, #c9c2ea 4.5px 6px, transparent 6.5px),
+      linear-gradient(#c9c2ea 0 0) 8px 16px / 28px 2px no-repeat,
+      linear-gradient(#e07a5f 0 0) 14px 9px / 18px 2px no-repeat,
+      linear-gradient(#c9c2ea 0 0) 12px 8px / 2px 10px no-repeat,
+      linear-gradient(#c9c2ea 0 0) 30px 6px / 2px 12px no-repeat,
+      linear-gradient(#c9c2ea 0 0) 27px 4px / 8px 2px no-repeat; }
+  .scenery .vend { width:32px; height:50px; border:2px solid #7a1d1a; box-shadow:3px 3px 0 #07060f;
+    background-color:#d8453c;
+    background-image:linear-gradient(#fff4d6 0 0), linear-gradient(#7df9ff 0 0), linear-gradient(#ffe27a 0 0), linear-gradient(#1a0d0c 0 0);
+    background-size:22px 16px, 6px 6px, 6px 6px, 20px 6px;
+    background-position:5px 6px, 6px 28px, 16px 28px, 6px calc(100% - 8px);
+    background-repeat:no-repeat; }
+
+  .cinema { grid-column:1 / 7; }
+  .billboard { grid-column:7 / 13; margin:0; align-self:end; }
+  .scaffold { grid-column:1 / 7; }
+  .office { grid-column:7 / 13; }
+  .post { grid-column:4 / 10; width:auto; max-width:none; justify-self:stretch; }
+  .rh1 { left:1.5%; bottom:168px; }
+  .rh2 { right:1.5%; bottom:168px; }
+  .sf1 { left:1.2%; top:210px; }
+  .sf2 { right:1.2%; top:430px; }
+  .p1 { left:48.6%; top:86px; }
+  .p2 { left:8%; top:520px; }
+  .p3 { right:8%; top:700px; }
+  .pl1 { left:46%; top:250px; }
+  .pl2 { left:3%; bottom:92px; }
+  .pl3 { right:4%; bottom:92px; }
+  .bk1 { left:18%; bottom:86px; }
+  .vm1 { right:18%; bottom:84px; }
+
+  .poster, .cinema .poster { width:118px; height:168px; }
+  .facade { min-height:196px; gap:22px; }
+  .doors { width:108px; height:108px; }
+  .cinema .value, #film { font-size:clamp(26px, 3.2vw, 40px); }
+  .board { min-height:220px; padding:20px 22px 22px; }
+  .billboard .label { font-size:34px; }
+  .billboard .value { font-size:24px; }
+  .x-post { font-size:22px; }
+  .x-date { font-size:15px; }
+  .office .term { font-size:30px; }
+  .gh-repo, .gh-repo:nth-child(3) { font-size:16px; }
+  .gh-name { font-size:18px; }
+  .gh-meta { font-size:14px; }
+  .scaffold .value { font-size:26px; }
+  .kansai, .scaffold .kansai { width:min(100%, 360px); height:148px; }
+  .post .postbox { width:128px; height:196px; }
+  .post .postwidget { grid-template-columns:144px minmax(0,1fr); }
+  .sayhi input, .sayhi button { height:42px; font-size:18px; }
+  .sayhi button { width:46px; }
+}
+@media (min-width:760px) and (max-width:1099px) {
+  .x-post { font-size:15px; overflow-wrap:break-word; }
+  .billboard .value { font-size:18px; }
+  .gh-repo, .gh-repo:nth-child(3) { font-size:13px; }
+  .gh-name { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gh-meta { font-size:12px; }
+  .office .term { font-size:24px; }
+  .apt { grid-template-columns:18px 1fr 18px; }
+}
+@media (min-width:1100px) {
+  .cinema { grid-column:1 / 7; }
+  .billboard { grid-column:7 / 13; }
+  .scaffold { grid-column:1 / 7; }
+  .office { grid-column:7 / 13; }
+  .post { grid-column:4 / 10; }
+}
+@media (min-width:1440px) {
+  .town { padding-inline:24px; }
+  .poster, .cinema .poster { width:136px; height:194px; }
+  .facade { min-height:220px; }
+  .board { min-height:248px; }
+  .x-post { font-size:24px; }
+  .gh-name { font-size:19px; }
+  .kansai, .scaffold .kansai { width:min(100%, 420px); height:168px; }
+  .rh1, .sf1 { left:2%; }
+  .rh2, .sf2 { right:2%; }
+}
+@media (min-width:1800px) {
+  .town { padding-inline:28px; }
+  .poster, .cinema .poster { width:148px; height:210px; }
+  .cinema .value, #film { font-size:42px; }
+  .board { min-height:268px; }
+  .x-post { font-size:26px; }
+  .post { grid-column:3 / 11; }
+  .rh1 { left:3%; }
+  .rh2 { right:3%; }
+}
+@media (prefers-color-scheme:light) {
+  .rowhouse { background:#4a3f74; border-color:#2c2856; }
+  .shopfront { background:#6a4050; }
+  .far-block { opacity:.42; }
+}
