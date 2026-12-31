@@ -653,10 +653,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .billboard .value { color:#b9c8ff; font-size:20px; }
 .x-post { font-size:18px; line-height:1.4; -webkit-line-clamp:4; color:#f4f6ff; margin-top:4px; }
 .x-date { font-size:13px; }
-.x-photo { display:block; width:auto; height:72px; max-width:42%; object-fit:cover; object-position:center 40%;
+.x-photo { display:block; width:46%; max-width:196px; height:78px; object-fit:cover; object-position:center 82%;
   border:2px solid #d5dbe8; background:#0b1228; image-rendering:auto; }
 @media (max-width:759px) {
-  .x-photo { height:56px; max-width:38%; }
+  .x-photo { width:42%; max-width:148px; height:62px; object-position:center 84%; }
 }
 .legs { display:flex; justify-content:space-around; height:46px; }
 .legs i { width:8px; height:46px; background:#9aa0b4; box-shadow:2px 0 0 #5c6174; }
