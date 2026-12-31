@@ -3,17 +3,28 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   function film(f) {
-    if (!f || typeof f.title !== 'string' || !f.title.trim()) return; // fallback: marquee + Letterboxd
     const link = $('watching');
     const title = $('film');
+    const img = $('poster');
+    const empty = !f || f.placeholder || f.title === 'Placeholder film' ||
+      typeof f.title !== 'string' || !f.title.trim();
+    if (empty) {
+      title.textContent = 'Letterboxd';
+      title.title = 'Letterboxd';
+      link.href = (f && typeof f.url === 'string' && /^https?:\/\//.test(f.url))
+        ? f.url : 'https://boxd.it/6rS0X';
+      img.hidden = true;
+      return;
+    }
     title.textContent = f.title.trim() + (f.year ? ' (' + f.year + ')' : '');
     title.title = title.textContent;
     if (typeof f.url === 'string' && /^https?:\/\//.test(f.url)) link.href = f.url;
     if (typeof f.image === 'string' && /^(assets\/|https?:\/\/)/.test(f.image)) {
-      const img = $('poster');
       img.src = f.image;
       img.hidden = false;
       img.onerror = () => { img.hidden = true; };
+    } else {
+      img.hidden = true;
     }
   }
 

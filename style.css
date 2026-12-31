@@ -571,6 +571,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .doors i { flex:1; background:linear-gradient(#7a3050, #4a1830); border:3px solid #c9a15a; border-bottom:0; box-shadow:inset 0 10px 0 #ffffff14; }
 .step { display:block; height:10px; background:#2a1830; border-top:3px solid #5a3a48; }
 .cinema a:hover .marquee, .cinema a:focus-visible .marquee { border-color:#ff9ec0; box-shadow:inset 0 0 0 3px #240814, 0 0 28px #ff7aa8aa; }
+.filmarks { display:inline-block; margin:8px 0 0 8%; padding:6px 10px; border:2px solid #8a2c4e; background:#3a1226; color:#fff3dc; font-size:13px; font-weight:700; letter-spacing:.04em; }
+.filmarks:hover, .filmarks:focus-visible { border-color:#ff9ec0; color:#fff6df; }
 
 /* ---- butai: construction site ---- */
 .scaffold { width:min(90%, 400px); margin:4px 3% 0 auto; }

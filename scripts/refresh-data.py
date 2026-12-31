@@ -2,20 +2,17 @@
 """Regenerate ../data.json for the street-sign widgets.
 
 Sources (refresh time only; the page itself makes no API calls):
-  * GitHub REST API (unauthenticated): user metrics and the most recently pushed
-    public repos. Forks and "butai" are excluded.
-  * Letterboxd RSS: latest watched film. If the feed has no films, the existing
-    film entry is kept (a marked placeholder until real data arrives).
-  * Filmarks: if Letterboxd RSS has no films, the latest mark on Ruslan's public
-    Filmarks page (userioFZmfK075R). One profile request. Clips (観たい) are not marks.
-    If there are no marks, the existing film entry (marked placeholder) is kept.
+  * Letterboxd RSS: latest watched film. If the feed has no films, the film
+    widget falls back to the Letterboxd profile link.
+  * GitHub REST API: public user metrics and the most recently pushed public
+    repos. Forks, private repos, and "butai" are excluded.
   * X: not fetched here. The existing "x" entry in data.json is kept; it is
     filled separately.
 Film images: og:image of the film page is downloaded into ../assets/ so the
 site does not hotlink.
 
 Usage: python3 scripts/refresh-data.py
-Standard library only.
+Standard library only. Set GITHUB_TOKEN to raise the GitHub API rate limit.
 """
 import html
 import json
@@ -34,24 +31,34 @@ DATA = ROOT / "data.json"
 ASSETS = ROOT / "assets"
 UA = {"User-Agent": "ruslan-site-refresh/1.0"}
 LETTERBOXD = "https://letterboxd.com/saigo_takamori/rss/"
+LETTERBOXD_PROFILE = "https://boxd.it/6rS0X"
 GH_USER = "Zagzuz"
 EXCLUDE_REPOS = {"butai"}
 EPOCH = datetime.min.replace(tzinfo=timezone.utc)
 
-PLACEHOLDER_FILM = {
-    "title": "Placeholder film",
+EMPTY_FILM = {
+    "title": "Letterboxd",
     "year": None,
-    "url": "https://boxd.it/6rS0X",
-    "image": "assets/film-placeholder.svg",
+    "url": LETTERBOXD_PROFILE,
+    "image": None,
     "placeholder": True,
-    "source": "placeholder",
+    "source": "letterboxd",
 }
 
 
-def get(url, timeout=20):
-    req = urllib.request.Request(url, headers=UA)
+def get(url, timeout=20, headers=None):
+    req = urllib.request.Request(url, headers=headers or UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
+
+
+def github_headers():
+    headers = dict(UA)
+    headers["Accept"] = "application/vnd.github+json"
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 def load_existing():
@@ -62,9 +69,21 @@ def load_existing():
 
 
 def github():
-    user = json.loads(get(f"https://api.github.com/users/{GH_USER}"))
-    repos = json.loads(get(f"https://api.github.com/users/{GH_USER}/repos?sort=pushed&per_page=100"))
-    kept = [r for r in repos if not r.get("fork") and r["name"].lower() not in EXCLUDE_REPOS and not r.get("private")]
+    headers = github_headers()
+    user = json.loads(get(f"https://api.github.com/users/{GH_USER}", headers=headers))
+    repos = json.loads(
+        get(
+            f"https://api.github.com/users/{GH_USER}/repos?sort=pushed&per_page=100",
+            headers=headers,
+        )
+    )
+    kept = [
+        r
+        for r in repos
+        if not r.get("fork")
+        and not r.get("private")
+        and r["name"].lower() not in EXCLUDE_REPOS
+    ]
     kept.sort(key=lambda r: r.get("pushed_at") or "", reverse=True)
     stars = sum(r.get("stargazers_count", 0) for r in kept)
     langs = []
@@ -115,57 +134,13 @@ def letterboxd():
     if not films:
         return None
     _, _, title, year, url = max(films)
-    return {"title": title, "year": int(year) if year.isdigit() else None, "url": url, "image": None,
-            "placeholder": False, "source": "letterboxd"}
-
-
-FILMARKS_USER = "userioFZmfK075R"
-FILMARKS_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"}
-
-
-def filmarks():
-    """Latest watched mark on the public Filmarks profile, or None if there are none."""
-    url = f"https://filmarks.com/users/{FILMARKS_USER}"
-    req = urllib.request.Request(url, headers=FILMARKS_UA)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        page = r.read().decode("utf-8", "replace")
-    # List view cards, newest first.
-    m = re.search(
-        r'<h3 class="c-content-card__title">\s*<a href="(/(?:movies|dramas|animes)/\d+)[^"]*">([^<]+)(?:<span>\((\d{4})年[^<]*\)</span>)?',
-        page,
-    )
-    poster = None
-    if m:
-        path, title, year = m.group(1), html.unescape(m.group(2)).strip(), m.group(3)
-        card = page[m.start(): m.start() + 6000]
-        img = re.search(r'<img[^>]+src="(https://[^"]+)"', card)
-        poster = html.unescape(img.group(1)) if img else None
-    else:
-        # Grid view, if the profile is shown that way.
-        m = re.search(
-            r'<h3 class="c-content-item__title">\s*<a[^>]+href="(/(?:movies|dramas|animes)/\d+)"[^>]*>([^<]+)</a>',
-            page,
-        )
-        if not m:
-            return None
-        path, title, year = m.group(1), html.unescape(m.group(2)).strip(), None
-        card = page[max(0, m.start() - 1500): m.start()]
-        img = re.search(r'<img[^>]+src="(https://[^"]+)"[^>]*>\s*</div>\s*</a>\s*$', card)
-        if not img:
-            imgs = re.findall(r'<img[^>]+alt="[^"]*"[^>]+src="(https://[^"]+)"', card)
-            poster = html.unescape(imgs[-1]) if imgs else None
-        else:
-            poster = html.unescape(img.group(1))
-    if not title:
-        return None
     return {
         "title": title,
-        "year": int(year) if year else None,
-        "url": "https://filmarks.com" + path,
+        "year": int(year) if year.isdigit() else None,
+        "url": url,
         "image": None,
-        "poster": poster,
         "placeholder": False,
-        "source": "filmarks",
+        "source": "letterboxd",
     }
 
 
@@ -198,6 +173,10 @@ def download_image(url):
     return "assets/" + path.name
 
 
+def payload_without_generated(data):
+    return {k: v for k, v in data.items() if k != "generated"}
+
+
 def main():
     old = load_existing()
     notes = []
@@ -210,26 +189,23 @@ def main():
             notes.append("Letterboxd RSS has no film items")
     except Exception as e:
         notes.append(f"Letterboxd failed: {e}")
-    if film is None:
-        try:
-            film = filmarks()
-            if film is None:
-                notes.append("Filmarks has no public marks")
-        except Exception as e:
-            notes.append(f"Filmarks failed: {e}")
-            film = None
-    if film is None:
         prev = old.get("film")
-        film = prev if isinstance(prev, dict) and prev.get("title") else dict(PLACEHOLDER_FILM)
-        notes.append("kept existing film entry" if prev else "using placeholder film")
-    elif not film.get("image"):
+        if (
+            isinstance(prev, dict)
+            and prev.get("source") == "letterboxd"
+            and not prev.get("placeholder")
+            and prev.get("title")
+        ):
+            film = prev
+            notes.append("kept previous Letterboxd film")
+    if film is None:
+        film = dict(EMPTY_FILM)
+        notes.append("using Letterboxd profile fallback")
+    elif not film.get("placeholder") and not film.get("image"):
         img = download_image(og_image(film["url"]))
-        if not img and film.get("poster"):
-            img = download_image(film["poster"])
         film["image"] = img
         if not img:
             notes.append("no film image downloaded")
-    film.pop("poster", None)
     data["film"] = film
 
     try:
@@ -240,6 +216,12 @@ def main():
 
     data["x"] = old.get("x")  # filled separately; never overwritten here
 
+    if payload_without_generated(data) == payload_without_generated(old):
+        print("unchanged", DATA)
+        for n in notes:
+            print("note:", n)
+        return 0
+
     fd, tmp = tempfile.mkstemp(prefix=".data-", suffix=".tmp", dir=ROOT)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -248,6 +230,7 @@ def main():
     print("wrote", DATA)
     for n in notes:
         print("note:", n)
+    return 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,86 @@
+name: refresh-widgets
+
+on:
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: refresh-widgets
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh widget data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/refresh-data.py
+
+      - name: Commit to dev when data changed
+        id: commit
+        run: |
+          if git diff --quiet -- data.json assets; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No widget data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json assets
+          git commit -m "Refresh film and GitHub widget data"
+          git push origin HEAD:dev
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Run Impeccable on the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMPECCABLE_OFFLINE: '1'
+          DO_NOT_TRACK: '1'
+          IMPECCABLE_NO_UPDATE_CHECK: '1'
+        run: |
+          sha="${{ steps.commit.outputs.sha }}"
+          gh workflow run impeccable.yml --ref dev
+          run_id=""
+          for _ in $(seq 1 30); do
+            run_id=$(gh run list --workflow=impeccable.yml --branch=dev --commit="$sha" --limit=1 --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$run_id" ]; then
+              break
+            fi
+            sleep 2
+          done
+          if [ -n "$run_id" ]; then
+            gh run watch "$run_id" --exit-status
+          else
+            echo "Impeccable workflow did not start; running the same checks here."
+            npx --yes impeccable@4.13.22 detect --github .
+            npx --yes impeccable@4.13.22 detect --report-unused-ignores .
+          fi
+
+      - name: Fast-forward main
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          git fetch origin main dev
+          git checkout -B main origin/main
+          git merge --ff-only origin/dev
+          git push origin main
