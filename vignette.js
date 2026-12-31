@@ -30,28 +30,25 @@
   const pal = { k:'#211c24', s:'#f6d2aa', r:'#d94b38', y:'#e8b84f', p:'#f3a2a5', d:'#56382e',
     o:'#3f8f4a', O:'#2f6b38', h:'#f4e6c8', c:'#c9c2ea', w:'#fff6df', n:'#8b3e35' };
 
-  function scene() {
-    const night = darkQuery.matches;
-    return night
-      ? { sky:'#07081c', hill:'#15143a', ground:'#0d0c22', spark:'#ffe27a' }
-      : { sky:'#7a4f86', hill:'#e08a78', ground:'#3a3262', spark:'#fff3cf' };
+  function light() {
+    return darkQuery.matches
+      ? { spark:'#ffe27a', shade:'#07081c88' }
+      : { spark:'#fff3cf', shade:'#2b2f6666' };
   }
 
-  function blit(rows, x, y, flip) {
+  function blit(rows, x, y) {
     for (let row = 0; row < rows.length; row++) {
       const line = rows[row];
       for (let col = 0; col < line.length; col++) {
         const ch = line[col];
         if (ch === '.' || !pal[ch]) continue;
-        const px = flip ? x + (line.length - 1 - col) : x + col;
         ctx.fillStyle = pal[ch];
-        ctx.fillRect(px, y + row, 1, 1);
+        ctx.fillRect(x + col, y + row, 1, 1);
       }
     }
   }
 
   function oni(x, y, swing) {
-    // Original oni: green body, cream horns, wooden club. Not copied from a game or anime.
     ctx.fillStyle = pal.O;
     ctx.fillRect(x + 6, y + 8, 14, 16);
     ctx.fillStyle = pal.o;
@@ -67,7 +64,6 @@
     ctx.fillStyle = pal.d;
     ctx.fillRect(x + 8, y + 24, 4, 6);
     ctx.fillRect(x + 14, y + 24, 4, 6);
-    ctx.fillStyle = pal.d;
     if (swing === 0) {
       ctx.fillRect(x + 1, y + 10, 3, 14);
       ctx.fillRect(x - 1, y + 8, 6, 4);
@@ -88,33 +84,36 @@
     } else if (pose === 1) {
       ctx.fillRect(x + 2, y + 4, 2, 12);
       ctx.fillRect(x + 1, y + 3, 4, 2);
-    } else {
+    } else if (pose === 2) {
       ctx.fillRect(x + 6, y + 8, 10, 2);
       ctx.fillRect(x + 5, y + 7, 2, 4);
+    } else {
+      ctx.fillRect(x + 2, y + 12, 8, 2);
+      ctx.fillRect(x + 1, y + 11, 2, 4);
     }
   }
 
   function draw(frame) {
-    const th = scene();
+    const th = light();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = th.sky;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = th.hill;
-    ctx.fillRect(0, 38, W, 10);
-    ctx.fillStyle = th.ground;
-    ctx.fillRect(0, 48, W, 16);
 
-    const clash = frame === 2 || frame === 3;
-    const momoX = frame === 0 ? 38 : frame === 1 ? 44 : 48;
-    const oniX = frame === 0 ? 92 : frame === 1 ? 88 : 84;
-    blit(momo, momoX, 28, false);
-    sword(momoX + 20, 36, frame === 0 ? 0 : frame === 1 ? 1 : 2);
-    oni(oniX, 26, frame === 0 ? 0 : frame === 1 ? 1 : 2);
-    if (clash) {
+    // 0 approach, 1 close in, 2 clash, 3 recoil, then loop.
+    const momoX = [62, 70, 76, 68][frame];
+    const oniX = [128, 120, 114, 122][frame];
+    const pose = frame === 3 ? 3 : frame;
+    ctx.fillStyle = th.shade;
+    ctx.fillRect(momoX + 4, 78, 16, 2);
+    ctx.fillRect(oniX + 6, 78, 16, 2);
+    blit(momo, momoX, 58);
+    sword(momoX + 20, 64, pose);
+    oni(oniX, 50, pose === 3 ? 0 : pose);
+    if (frame === 2) {
       ctx.fillStyle = th.spark;
-      ctx.fillRect(74, 40, 3, 3);
-      ctx.fillRect(78, 37, 2, 2);
-      ctx.fillRect(72, 44, 2, 2);
+      ctx.fillRect(104, 66, 3, 3);
+      ctx.fillRect(108, 63, 2, 2);
+      ctx.fillRect(102, 70, 2, 2);
     }
   }
 
