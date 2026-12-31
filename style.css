@@ -1085,3 +1085,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .shopfront { background:#6a4050; }
   .far-block { opacity:.42; }
 }
+
+/* Decorative Momotaro vignette under the street. */
+.tale { display:flex; justify-content:center; align-items:flex-end; padding:10px 12px 14px;
+  background:linear-gradient(180deg, var(--road), var(--sky1)); }
+.tale canvas { width:min(320px, 86vw); height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
