@@ -190,7 +190,7 @@ function resize(){
   speed*=ratio;y=oldY;
  }
  fillTrack();
- fitChoices();
+ placeChoice();
  draw();
 }
 
@@ -259,68 +259,98 @@ function renderBoke(){
  if(isEn()&&l.en){const e=el('small','loop-gloss',content);e.lang='en';e.textContent=l.en;}
  const timer=el('span','loop-timer',bokeBox);timer.setAttribute('aria-hidden','true');
  choices.textContent='';
- choices.style.setProperty('--n',event.options.length);
- event.options.forEach((o,i)=>{
-  const btn=el('button','loop-choice',choices);btn.type='button';
-  const k=el('kbd','',btn);k.textContent=String(i+1);k.setAttribute('aria-hidden','true');
-  const txt=el('span','loop-choice-text',btn);
-  const j=el('span','',txt);j.lang='ja';j.textContent=o.tsukkomi;
-  if(isEn()&&o.tsukkomi_en){const e=el('small','loop-gloss',txt);e.lang='en';e.textContent=o.tsukkomi_en;}
-  btn.addEventListener('mousedown',e=>e.preventDefault());
-  let pd=null;
-  btn.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY};e.stopPropagation();});
-  btn.addEventListener('pointerup',e=>{
-   e.stopPropagation();
-   if(pd&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>14){pd=null;btn.dataset.swiped='1';return;}
-   pd=null;
-  });
-  btn.addEventListener('click',e=>{
-   e.stopPropagation();
-   if(btn.dataset.swiped){delete btn.dataset.swiped;return;}
-   answer(i);
-  });
-  // keyboard Enter/Space on a focused choice is handled by click
-  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
+ // Only the correct tsukkomi, as one big button.
+ const btn=el('button','loop-choice',choices);btn.type='button';
+ const txt=el('span','loop-choice-text',btn);
+ const j=el('span','',txt);j.lang='ja';j.textContent=l.tsukkomi;
+ if(isEn()&&l.tsukkomi_en){const e=el('small','loop-gloss',txt);e.lang='en';e.textContent=l.tsukkomi_en;}
+ btn.addEventListener('mousedown',e=>e.preventDefault());
+ let pd=null;
+ btn.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY};e.stopPropagation();});
+ btn.addEventListener('pointerup',e=>{
+  e.stopPropagation();
+  if(pd&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>14){pd=null;btn.dataset.swiped='1';return;}
+  pd=null;
  });
- fitChoices();
+ btn.addEventListener('click',e=>{
+  e.stopPropagation();
+  if(btn.dataset.swiped){delete btn.dataset.swiped;return;}
+  answer();
+ });
+ btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
+ placeChoice();
 }
-function fitChoices(){
+function rectsOverlap(a,b,pad){
+ return a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
+}
+function placeChoice(){
  if(!event)return;
- const bs=[...choices.querySelectorAll('.loop-choice')];
- for(const b of bs){b.style.fontSize='';b.style.flex='';}
- if(cssW>=760||!bs.length)return;
- for(const b of bs){
-  const len=[...b.querySelector('.loop-choice-text > span').textContent].length;
-  // Share the row in proportion to each short answer.
-  b.style.flex=(len+1)+' 1 0px';
+ const btn=choices.querySelector('.loop-choice');
+ if(!btn)return;
+ btn.style.fontSize='';
+ const area=layer.getBoundingClientRect();
+ const mobile=cssW<760;
+ btn.style.fontSize=(mobile?Math.min(22,Math.max(17,cssW*.05)):28)+'px';
+ const bw=btn.offsetWidth,bh=btn.offsetHeight;
+ const m=6;
+ const minX=m,maxX=Math.max(m,area.width-bw-m);
+ const minY=m,maxY=Math.max(m,area.height-bh-m);
+ // Obstacles: the boke bubble and the character (including its jump arc).
+ const obstacles=[];
+ const bb=bokeBox.getBoundingClientRect();
+ obstacles.push({left:bb.left-area.left,right:bb.right-area.left,top:bb.top-area.top,bottom:bb.bottom-area.top});
+ const cr=canvas.getBoundingClientRect();
+ const kx=cr.width/W,ky=cr.height/H;
+ const s=u*(W<200?.95:1);
+ const cx0=cr.left-area.left+(playerX()-2*s)*kx;
+ const cx1=cr.left-area.left+(playerX()+26*s)*kx;
+ const feet=cr.top-area.top+roof()*ky;
+ const apex=Math.max(19,Math.min(28,ground*.32))+22*s;
+ obstacles.push({left:cx0,right:cx1,top:feet-(apex+4)*ky,bottom:feet+3*ky});
+ const fits=(x,y)=>{
+  const r={left:x,right:x+bw,top:y,bottom:y+bh};
+  return obstacles.every(o=>!rectsOverlap(r,o,6));
+ };
+ let spot=null;
+ if(event.spot){
+  const x=minX+event.spot.fx*(maxX-minX),y=minY+event.spot.fy*(maxY-minY);
+  if(fits(x,y))spot={x,y};
  }
- const glosses=bs.map(b=>b.querySelector('.loop-gloss'));
- let size=bs.length===2?Math.min(22,cssW*.052):Math.min(18,cssW*.044);
- const fits=()=>bs.every((b,i)=>{
-  const p=b.getBoundingClientRect(),x=b.querySelector('.loop-choice-text > span'),r=x.getBoundingClientRect();
-  const g=glosses[i];
-  return r.left>=p.left+3&&r.right<=p.right-3&&(!g||g.scrollWidth<=g.clientWidth+1);
- });
- for(let n=0;n<30;n++){
-  for(const b of bs)b.style.fontSize=size.toFixed(2)+'px';
-  if(fits()||size<=10)break;
-  size-=.25;
+ for(let i=0;i<80&&!spot;i++){
+  const x=rand(minX,maxX),y=rand(minY,maxY);
+  if(!fits(x,y))continue;
+  // Prefer a spot that is clearly somewhere else than last time.
+  if(lastSpot&&Math.hypot(x-lastSpot.x,y-lastSpot.y)<Math.max(bw,bh)*.9&&i<60)continue;
+  spot={x,y};
  }
+ if(!spot){
+  // Fall back to the valid spot farthest from the obstacles' centers.
+  let best=-1;
+  for(let gx=0;gx<=12;gx++)for(let gy=0;gy<=8;gy++){
+   const x=minX+(maxX-minX)*gx/12,y=minY+(maxY-minY)*gy/8;
+   if(!fits(x,y))continue;
+   const d=Math.min(...obstacles.map(o=>Math.hypot(x+bw/2-(o.left+o.right)/2,y+bh/2-(o.top+o.bottom)/2)));
+   if(d>best){best=d;spot={x,y};}
+  }
+ }
+ if(!spot)spot={x:maxX,y:maxY};
+ event.spot={fx:maxX>minX?(spot.x-minX)/(maxX-minX):0,fy:maxY>minY?(spot.y-minY)/(maxY-minY):0};
+ lastSpot=spot;
+ btn.style.left=spot.x.toFixed(1)+'px';
+ btn.style.top=spot.y.toFixed(1)+'px';
+ btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');
 }
+let lastSpot=null;
 let eventCount=0;
 function startBoke(){
  if(event||state!=='running')return false;
  if(!deck.length)return false;
  const line=deck.pop();
- const others=shuffle([...new Set(lines.map(l=>l.tsukkomi))].filter(t=>t!==line.tsukkomi));
- const n=Math.random()<.7?3:2;
- const wrong=[];
- for(const t of others){if(wrong.length>=n-1)break;wrong.push(lines.find(l=>l.tsukkomi===t));}
  const kinds=['passenger','poster','station'];
  let vi=Math.floor(Math.random()*kinds.length);
  if(vi===lastVariant)vi=(vi+1)%kinds.length;
  lastVariant=vi;
- event={line,options:shuffle([line,...wrong]),kind:kinds[vi],time:0,limit:4,appear:0};
+ event={line,kind:kinds[vi],time:0,limit:4,appear:0,spot:null};
  asked++;eventCount++;
  renderBoke();
  return true;
@@ -332,10 +362,9 @@ function showBurst(text,sub,kind){
  if(sub){const b=el('small','',burstBox);b.textContent=sub;}
  burstBox.classList.remove('play');void burstBox.offsetWidth;burstBox.classList.add('play');
 }
-function answer(i){
- if(!event||state!=='running'||i<0||i>=event.options.length)return;
- const correct=event.options[i].tsukkomi===event.line.tsukkomi;
- endBoke(correct?'good':'wrong');
+function answer(){
+ if(!event||state!=='running')return;
+ endBoke('good');
 }
 function endBoke(result){
  if(!event)return;
@@ -725,17 +754,16 @@ function tapSurface(surface){
 }
 tapSurface(strip);tapSurface(board);
 strip.addEventListener('click',e=>{if(e.detail===0)action();});
-strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();action();}});
+strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(event&&state==='running')return;action();}});
 
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const a=document.activeElement;
  const editing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable);
  if(editing)return;
- const m=/^(?:Digit|Numpad)([123])$/.exec(e.code);
- if(event&&state==='running'&&(m||/^[123]$/.test(e.key))){
+ if(event&&state==='running'&&(e.key==='Enter'||e.code==='Digit1'||e.code==='Numpad1'||e.key==='1')){
   e.preventDefault();
-  if(!e.repeat)answer((m?Number(m[1]):Number(e.key))-1);
+  if(!e.repeat)answer();
   return;
  }
  if(e.code!=='Space'&&e.key!==' ')return;
@@ -770,7 +798,7 @@ window.OsakaGame={
   y,vy,grounded,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
   collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),
   trains:trains.map(t=>({x:t.x,w:t.w})),plates:plates.map(p=>({...p})),
-  event:event?{boke:event.line.boke,kind:event.kind,time:event.time,options:event.options.map(o=>o.tsukkomi),correct:event.options.findIndex(o=>o.tsukkomi===event.line.tsukkomi)}:null
+  event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null
  })
 };
 syncScene();

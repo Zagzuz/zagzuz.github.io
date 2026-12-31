@@ -9,19 +9,6 @@
     title.textContent = f.title.trim() + (f.year ? ' (' + f.year + ')' : '');
     title.title = title.textContent;
     if (typeof f.url === 'string' && /^https?:\/\//.test(f.url)) link.href = f.url;
-    const sub = $('film-sub');
-    sub.textContent = '';
-    const src = document.createElement('span');
-    src.textContent = 'Letterboxd';
-    sub.append(src);
-    if (f.placeholder) {
-      const tag = document.createElement('span');
-      tag.className = 'ph';
-      const ja = document.createElement('span'); ja.className = 'ja'; ja.textContent = 'サンプル';
-      const en = document.createElement('span'); en.className = 'en'; en.textContent = 'placeholder';
-      tag.append(ja, en);
-      sub.append(tag);
-    }
     if (typeof f.image === 'string' && /^(assets\/|https?:\/\/)/.test(f.image)) {
       const img = $('poster');
       img.src = f.image;
@@ -32,18 +19,6 @@
 
   function github(g) {
     if (!g) return;
-    const m = $('gh-metrics');
-    m.textContent = '';
-    const bits = [];
-    if (typeof g.public_repos === 'number') bits.push(g.public_repos + ' repos');
-    if (typeof g.stars === 'number') bits.push('★ ' + g.stars);
-    m.textContent = bits.join('  ');
-    if (Array.isArray(g.languages) && g.languages.length) {
-      const langs = document.createElement('span');
-      langs.className = 'gh-langs';
-      langs.textContent = g.languages.slice(0, 3).join(' · ');
-      m.append(langs);
-    }
     const list = $('gh-repos');
     list.textContent = '';
     (Array.isArray(g.repos) ? g.repos.slice(0, 3) : []).forEach((r) => {
@@ -52,7 +27,7 @@
       row.className = 'gh-repo';
       const n = document.createElement('span'); n.className = 'gh-name'; n.textContent = r.name;
       const meta = document.createElement('span'); meta.className = 'gh-meta';
-      meta.textContent = [r.language || '', '★' + (r.stars || 0), r.updated || ''].filter(Boolean).join(' ');
+      meta.textContent = [r.language || '', r.updated || ''].filter(Boolean).join(' ');
       row.append(n, meta);
       list.append(row);
     });

@@ -95,11 +95,6 @@ h1 { margin:6px 0; font-weight:900; text-align:center; line-height:1.15; letter-
 html[lang="en"] h1 { font-family:Consolas,"Courier New",monospace; letter-spacing:.02em; font-size:clamp(24px, 6.6vw, 56px); text-shadow:0 0 2px #fff, 0 0 8px var(--neon2), 0 0 18px var(--neon2), 0 0 34px var(--neon2); }
 h1 .px { display:inline-block; }
 
-.place { position:relative; z-index:1; margin:6px 0 14px; padding:5px 16px 6px; background:#f4f1e6; color:#1b2a5a; font-weight:800; font-size:17px; letter-spacing:.08em;
-  border:3px solid #1b2a5a; border-radius:3px; box-shadow:0 3px 0 #0b0a1d, 0 0 14px #f4f1e633; }
-.place::before, .place::after { content:""; position:absolute; top:-12px; width:3px; height:12px; background:#1b2a5a; }
-.place::before { left:14px; } .place::after { right:14px; }
-.place .ja::after, .place .en::after { content:""; }
 
 /* ---- railway: the elevated tracks crossing the scene, and the playfield ---- */
 .rail { position:relative; z-index:2; }
@@ -292,7 +287,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .roof { padding-top:18px; padding-bottom:18px; }
   .block, .tower { top:14px; }
   .sign { margin-bottom:8px; padding-block:7px; }
-  .place { margin-bottom:8px; }
   .strip { height:104px; }
   .street { padding-top:12px; padding-bottom:8px; }
   .shops { gap:8px; }
@@ -371,7 +365,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .roof { padding-top:22px; padding-bottom:20px; }
   .block, .tower { top:18px; }
   .sign { margin-bottom:8px; padding-block:8px; }
-  .place { margin-bottom:8px; }
   .strip { height:112px; }
   .street { padding-top:12px; }
   .shops { gap:8px; }
@@ -383,14 +376,11 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .film-row { display:flex; align-items:center; justify-content:center; gap:12px; }
 .film-text { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
 .poster { width:38px; height:56px; object-fit:cover; image-rendering:pixelated; border:2px solid #7a2444; box-shadow:2px 2px 0 #07060f; background:#2a1230; flex:0 0 auto; }
-.film-sub { display:flex; gap:6px; align-items:center; font-size:11px; letter-spacing:.06em; color:#ffb3c8; opacity:.9; }
-.film-sub .ph { border:1px solid #ffb3c8aa; padding:0 4px; font-size:10px; color:#ffe7a1; }
 .cinema a { padding-top:18px; }
 
 .kansai { display:block; width:96px; height:44px; margin-top:4px; image-rendering:pixelated; background:#1b2f4a; border:2px solid #8d8a80; }
 .scaffold .site { align-items:flex-start; }
 
-.gh-metrics { display:block; margin-top:3px; font-size:11px; color:#9fe8d2; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gh-repos { display:flex; flex-direction:column; gap:1px; margin-top:3px; width:100%; }
 .gh-repo { display:flex; justify-content:space-between; gap:6px; font-size:11px; line-height:1.35; }
 .gh-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#d8fff2; }
@@ -434,12 +424,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .shops { gap:8px; }
   .cinema a { padding-top:15px; padding-bottom:7px; min-height:0; }
   .poster { width:28px; height:42px; }
-  .film-sub { font-size:10px; }
   .shop > a, .shop > .site, .post .postwidget { min-height:0; }
   .scaffold .site { padding-block:6px; }
   .kansai { width:84px; height:36px; margin-top:3px; }
   .shop.office a, .shop.billboard a { padding:6px 8px; }
-  .gh-metrics { margin-top:2px; font-size:10px; }
   .gh-repos { margin-top:2px; }
   .gh-repo { flex-direction:row; justify-content:space-between; }
   .gh-name { font-size:11px; }
@@ -473,7 +461,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .roof { padding-top:12px; padding-bottom:12px; }
   .block, .tower { top:10px; }
   .sign { margin-bottom:6px; padding-block:5px; }
-  .place { margin-bottom:6px; font-size:15px; }
   .strip { height:84px; }
   .bridge { height:12px; }
   .street { padding-top:8px; }
@@ -497,13 +484,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 
 /* GitHub metrics: keep languages on their own line so they are not cut off */
-.gh-metrics { white-space:normal; overflow:visible; text-overflow:clip; }
-.gh-langs { display:block; }
 @media (max-width:759px) and (max-height:800px) {
   .road { height:16px; min-height:16px; }
   .ground { min-height:22px; }
 }
-@media (max-width:759px) { .gh-langs { display:none; } }
 @media (max-width:759px) and (min-height:701px) and (max-height:800px) {
   .kansai { display:block; }
 }
@@ -583,7 +567,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .posterframe { flex:0 0 auto; padding:6px; background:#1c0a14; border:3px solid #c9a15a; box-shadow:3px 3px 0 #07060f; }
 .poster, .cinema .poster { display:block; width:78px; height:112px; object-fit:cover; image-rendering:pixelated; border:0; box-shadow:none; background:#2a1230; }
 .entrance { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; min-width:0; padding-bottom:0; }
-.film-sub { font-size:13px; color:#ffd0dc; }
 .doors { display:flex; gap:4px; width:78px; height:72px; }
 .doors i { flex:1; background:linear-gradient(#7a3050, #4a1830); border:3px solid #c9a15a; border-bottom:0; box-shadow:inset 0 10px 0 #ffffff14; }
 .step { display:block; height:10px; background:#2a1830; border-top:3px solid #5a3a48; }
@@ -635,8 +618,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   box-shadow:inset 0 0 22px #1fe0b055, 0 0 16px #2bffbf33; min-width:0; }
 .office .label { color:#6fd6bd; font-size:14px; }
 .office .term { color:#7dffcf; font-size:26px; text-shadow:0 0 8px #2bffbfaa; }
-.gh-metrics { font-size:14px; white-space:normal; }
-.gh-langs { display:block !important; }
 .gh-repos { gap:4px; margin-top:6px; }
 .gh-repo, .gh-repo:nth-child(3) { display:flex; flex-direction:row; justify-content:space-between; gap:8px; font-size:14px; line-height:1.35; }
 .gh-name { font-size:15px; }
@@ -669,11 +650,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .postbox b { position:absolute; left:22px; right:22px; bottom:16px; height:28px; background:#b32620; border:3px solid #7a1612; }
 .postmeta { grid-column:2; align-self:end; display:flex; flex-direction:column; gap:2px; }
 .post .label { color:#ffb0a6; font-size:14px; }
-.post .value { font-size:26px; }
 .sayhi { position:relative; grid-column:2; display:block; padding:0; }
 .paper { display:flex; gap:6px; align-items:center; padding:10px 10px 12px; background:#f4f1e6; border:2px solid #c9bda0; box-shadow:3px 3px 0 #07060f66; transform:rotate(-1.5deg); }
 .sayhi input { height:36px; font-size:16px; color:#2a2430; background:#fffdf6; border:2px solid #c9bda0; }
-.sayhi input::placeholder { color:#8a7d68; }
+.sayhi input::placeholder { color:#6f6454; }
 .sayhi button { width:40px; height:36px; border:2px solid #8a221c; background:#d8342b; font-size:16px; }
 .sayhi .letter { left:18px; top:8px; width:22px; height:15px; }
 .postwidget.dropping .letter { animation:dropin 800ms steps(6) forwards; }
@@ -966,4 +946,20 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
  /* Size translation text independently so it wraps within its answer button. */
  .loop-choice-text { width:100%; }
  .loop-choice .loop-gloss { white-space:normal; overflow-wrap:break-word; }
+}
+
+/* One tsukkomi button, placed at a random spot in the game scene. */
+.loop-choices, html[lang="en"] .loop-choices { position:absolute; inset:0; display:block; left:0; right:0; top:0; bottom:0; width:auto; pointer-events:none; }
+.loop-choice, .loop-choice:first-child:nth-last-child(2), .loop-choice:first-child:nth-last-child(2) + .loop-choice {
+ position:absolute; left:0; top:0; flex:none; width:max-content; min-width:132px; max-width:calc(100% - 12px);
+ min-height:52px; padding:8px 18px; font-size:22px; letter-spacing:0;
+}
+.loop-choice .loop-gloss { font-size:12px; }
+@media (min-width:760px) {
+ .loop-choice, .loop-choice:first-child:nth-last-child(2) { min-width:180px; min-height:60px; padding:10px 26px; font-size:28px; }
+ .loop-choice .loop-gloss { font-size:13px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+ @keyframes loop-pop { 0% { opacity:0; transform:scale(.3) rotate(-6deg); } 60% { opacity:1; transform:scale(1.12) rotate(2deg); } 100% { opacity:1; transform:scale(1) rotate(0); } }
+ .loop-choice.pop { animation:loop-pop .28s cubic-bezier(.2,.9,.3,1.2) both; }
 }

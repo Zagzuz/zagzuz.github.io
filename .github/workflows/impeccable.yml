@@ -1,0 +1,31 @@
+name: impeccable
+
+# Draft only. Nothing has been pushed.
+# Deliberate choices (neon glow, pixel shadows, street textures, post-box shading)
+# and three verified static-scan false positives are waived in
+# .impeccable/config.json and inline comments in index.html, each with a reason.
+# Exit code 2 therefore means a new, unwaived finding.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    env:
+      IMPECCABLE_OFFLINE: '1'
+      DO_NOT_TRACK: '1'
+      IMPECCABLE_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Detect UI issues in source
+        run: npx --yes impeccable@4.13.22 detect --github .
+      - name: Fail on stale inline waivers
+        run: npx --yes impeccable@4.13.22 detect --report-unused-ignores .

@@ -1,0 +1,72 @@
+{
+  "telemetry": false,
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:08.606Z",
+        "reason": "Deliberate neon glow on the name sign and street widgets"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:08.983Z",
+        "reason": "Deliberate dusk/night sky glow in the pixel Osaka scene"
+      },
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:09.401Z",
+        "reason": "Deliberate pixel-art drop shadows"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:09.785Z",
+        "reason": "Deliberate pixel street texture"
+      },
+      {
+        "rule": "codex-grid-background",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:10.167Z",
+        "reason": "Deliberate pixel-art scene texture"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:31:10.541Z",
+        "reason": "Pixel-art shading on the post box and envelope drawing, not an accent border"
+      },
+      {
+        "rule": "blinking-cursor",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-12-31T06:36:05.951Z",
+        "reason": "Deliberate blinking caret of the GitHub terminal widget, part of the pixel scene"
+      }
+    ]
+  }
+}
