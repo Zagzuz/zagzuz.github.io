@@ -16,8 +16,10 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 - **Task 3** gave Momotaro and the oni a seamless seven-beat, 14-second fight in `vignette.js`. It pauses off-screen and in hidden tabs. Reduced motion shows the opening standoff.
 - **Task 4** added the [rules and checks](RULES-AND-VALIDATION.md) and [milestone log](PROGRESS-LOG.md). Site files are unchanged.
 
-## Open questions and next step
+Tasks 2–4 were published to `main` at `887bc13`.
 
-Who updates X weekly? No weekly job appears in this repo. Should the existing “Software engineer” intro be removed under the no-titles rule?
+- **Task 5** documented [Ruslan’s approved occupation and the weekly X routine](RULES-AND-VALIDATION.md#keep-the-site-personal). Keep the bilingual “Software engineer” intro. The supervising bot checks @zagzuz weekly and uses Codex for updates.
 
-Review the 1920 px composition and test touch interactions and animation performance on a physical phone with mobile Safari. Earlier tests used browser viewports. Confirm green Impeccable CI on the exact `dev` revision before the supervisor promotes it.
+## Next steps
+
+Review the 1920 px composition and test touch interactions and animation performance on a physical phone with mobile Safari. Earlier tests used browser viewports.

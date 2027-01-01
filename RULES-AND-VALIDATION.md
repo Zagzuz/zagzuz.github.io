@@ -2,13 +2,14 @@
 
 ## Keep the site personal
 
-People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md). Keep the copy short and personal. Avoid business branding, company names, company titles and job titles. Never invent facts or metrics.
+People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md). Keep the copy short and personal. Leave out company names and company titles. Keep the occupation Ruslan approved in the intro, “仕事：ソフトウェアエンジニア” in JA and “Job: Software engineer” in EN. Never invent facts or metrics.
 
 - Serve plain HTML, CSS and JavaScript with no framework or build step.
 - Start in Japanese at `/`. Show only カラバリン・ルスラン in JA and only Ruslan Karabalin after switching to EN. Never display both names together. The glowing sign contains the name alone.
 - Keep butai on the scaffold as coming soon, with no link.
 - Maintain the three recent watches manually in `data.json` with `films.source` set to `override`. Letterboxd blocks automated access to the watched list. Keep each poster, year, `title_ja`, `title_en`, `filmarks` and `letterboxd` together. JA posters open Filmarks and EN posters open Letterboxd.
-- Update the `x` entry weekly, separately from the daily refresh. Exclude this site from the GitHub terminal.
+- The supervising bot runs “Site X widget refresh” on Mondays around 09:00 (Asia/Almaty), separately from the daily refresh. It checks @zagzuz and uses Codex to update the `x` entry in `data.json` only when there is a newer original post.
+- Exclude this site from the GitHub terminal.
 
 ## Preserve the Osaka street
 

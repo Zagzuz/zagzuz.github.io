@@ -29,3 +29,4 @@
 - 2027-01-01 `35a6a36` Task 2 added localized poster popups on hover, focus and hold.
 - 2027-01-01 `c987320` Task 3 animated the Momotaro fight in seven beats.
 - 2027-01-01 Task 4 added the project wiki and per-run handoff instructions in AGENTS.md.
+- 2027-01-01 Task 5 recorded Ruslan’s approval of the bilingual occupation line, the supervising bot’s weekly X routine and publication of Tasks 2–4 at `887bc13`.
