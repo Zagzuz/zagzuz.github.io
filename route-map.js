@@ -1,3 +1,45 @@
+// Match scripts/route/rail.py: sum the LineString arcs between stations,
+// then round each station-to-station leg to metres.
+function arc([lon,lat],[x,y]){
+ const rad=Math.PI/180;
+ const h=Math.sin((y-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(y*rad)*Math.sin((x-lon)*rad/2)**2;
+ return 12742000*Math.asin(Math.sqrt(h));
+}
+
+export function prepareRoute(route){
+ const steps=route?.steps,points=route?.geometry?.coordinates;
+ const coordinate=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+ if(!Array.isArray(steps)||steps.length<2||!Array.isArray(points)||
+    !points.every(coordinate)||!steps.every((s,i)=>s?.index===i&&s.ja&&s.en&&coordinate(s.coordinates))||
+    steps[0]?.point!==0||steps.at(-1)?.point!==points.length-1||
+    !route.credit||!route.cities||!Object.entries(route.cities).every(([city,p])=>
+     coordinate(p)&&steps.some(s=>s.en===city)))return null;
+ const end=steps.length-1,meters=[0];
+ for(let i=1;i<=end;i++){
+  const from=steps[i-1].point,to=steps[i]?.point;
+  if(!Number.isInteger(to)||to<=from||to>=points.length)return null;
+  let leg=0;
+  for(let j=from;j<to;j++)leg+=arc(points[j],points[j+1]);
+  if(!Number.isFinite(leg))return null;
+  meters.push(meters[i-1]+Math.round(leg));
+ }
+ const total=meters[end];
+ function stationAt(ordinal){
+  const phase=ordinal%(2*end);
+  return steps[phase<=end?phase:2*end-phase];
+ }
+ function progress(stationCount){
+  // The first plate is at the origin. An endpoint belongs to the
+  // arriving lap and isn't counted again when leaving it.
+  const ordinal=Math.max(0,stationCount-1),current=stationAt(ordinal);
+  const lap=Math.max(1,Math.ceil(ordinal/end)),reverse=lap%2===0;
+  const offset=meters[current.index];
+  const distance=(lap-1)*total+(reverse?total-offset:offset);
+  return {stationCount,current,lap,reverse,distance,total};
+ }
+ return {stationAt,progress};
+}
+
 // Stretch the dense Osaka junctions on the pixel grid. Apply the same projection
 // to track geometry, station hit targets and city signposts.
 function project([lon,lat]){
@@ -79,20 +121,21 @@ function drawMap(canvas,route,run,stops,night){
 }
 
 export function showRouteMap(dialog,button,route,run){
- const {current,stationCount,collected,pickups}=run;
+ const {current,stationCount,collected,pickups,lap,distance,total}=run;
  const lang=document.documentElement.lang,ja=lang==='ja';
  const canvas=dialog.querySelector('canvas'),cities=dialog.querySelector('.map-cities');
  const [close,prev,next]=dialog.querySelectorAll('button');
  const [source,license]=dialog.querySelectorAll('a');
  const name=dialog.querySelector('output');
  const stops=route.steps.map(s=>({...s,...project(s.coordinates)}));
- const title=dialog.querySelector('h2');
- title.textContent=button.textContent;
- const progress=document.createElement('span');
- progress.textContent=(ja?'通過駅 ':'Stations ')+stationCount;
- const plates=document.createElement('span');
- plates.textContent=(ja?'駅名標 ':'Plates ')+collected;
- title.append(progress,plates);
+ dialog.querySelector('h2').textContent=button.textContent;
+ dialog.querySelector('.map-plates').textContent=(ja?'駅名標 ':'Plates ')+collected;
+ const [trip,turn]=dialog.querySelectorAll('.map-trip span');
+ trip.textContent=stops[0][lang]+' → '+stops.at(-1)[lang];
+ turn.textContent=lap>1?(ja?lap+'本目':'Lap '+lap)+(run.reverse?' ←':' →'):'';
+ const [passed,km]=dialog.querySelectorAll('.map-progress span');
+ passed.textContent=(ja?'延べ通過駅数 ':'Stations passed ')+stationCount+' / '+stops.length;
+ km.textContent='≈'+Math.round(distance/1000)+' km / '+Math.round(total/1000)+' km';
  source.textContent=route.credit[lang];source.href=route.credit.source;
  license.href=route.credit.license;
  close.ariaLabel=ja?'閉じる':'Close';
@@ -110,6 +153,8 @@ export function showRouteMap(dialog,button,route,run){
  const scheme=matchMedia('(prefers-color-scheme: dark)');
  const paint=()=>drawMap(canvas,route,run,stops,scheme.matches);
  paint();
+ // A queued close event can land after a synchronous reopen.
+ dialog.onclose?.();
  scheme.addEventListener('change',paint);
  let index;
  function select(i){
@@ -145,6 +190,11 @@ export function showRouteMap(dialog,button,route,run){
   if(e.shiftKey&&document.activeElement===close){e.preventDefault();license.focus();}
   if(!e.shiftKey&&document.activeElement===license){e.preventDefault();close.focus();}
  };
- dialog.onclose=()=>{scheme.removeEventListener('change',paint);button.focus({preventScroll:true});};
+ dialog.onclose=()=>{
+  if(dialog.open)return;
+  scheme.removeEventListener('change',paint);
+  dialog.onclose=null;
+  button.focus({preventScroll:true});
+ };
  dialog.showModal();
 }

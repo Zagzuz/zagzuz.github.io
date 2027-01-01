@@ -63,8 +63,14 @@ function driver(){
     };
     board.querySelector('.loop-map-button').click();
     map.fillRect=fill;
-    const [stations,platesStat]=mapDialog.querySelectorAll('h2 span');
-    check(stations.textContent,(lang==='ja'?'通過駅 ':'Stations ')+(before+1),'map count');
+    const [stations,km]=mapDialog.querySelectorAll('.map-progress span');
+    const platesStat=mapDialog.querySelector('.map-plates');
+    const [trip,turn]=mapDialog.querySelectorAll('.map-trip span');
+    check(trip.textContent,route.steps[0][lang]+' → '+route.steps[last][lang],'map trip');
+    check(stations.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+(before+1)+' / '+route.steps.length,'map count');
+    const lap=before<=last?1:before<=2*last?2:3;
+    check(turn.textContent,lap===1?'':(lang==='ja'?lap+'本目':'Lap '+lap)+(lap===2?' ←':' →'),'lap');
+    if(before%last===0)check(km.textContent,'≈'+Math.round(before/last*route.stats.lengthMeters/1000)+' km / 320 km','distance');
     check(platesStat.textContent,(lang==='ja'?'駅名標 ':'Plates ')+total,'map plates');
     check(+slider.getAttribute('aria-valuenow'),step.index+1,'map position');
     const key=k=>slider.dispatchEvent(new KeyboardEvent('keydown',{key:k}));
@@ -96,6 +102,19 @@ function driver(){
   check(stationCount,0,'reset count');
   check(pickups.size,0,'reset pickups');
   check(stationName(plates[0].station),expected[0][lang],'retry');
+  setState('over');
+  renderBoard();
+  for(let i=0;i<2;i++){
+   board.querySelector('.loop-map-button').click();
+   const slider=mapDialog.querySelector('canvas');
+   check(slider.getAttribute('aria-valuenow'),'1','reset position');
+   check(mapDialog.querySelector('output').textContent,expected[0][lang],'reset marker');
+   check(mapDialog.querySelector('.map-progress span').textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+'0 / 168','reset count');
+   check(mapDialog.querySelector('.map-progress span:last-child').textContent,'≈0 km / 320 km','reset distance');
+   check(mapDialog.querySelector('.map-trip span:last-child').textContent,'','reset lap');
+   slider.dispatchEvent(new KeyboardEvent('keydown',{key:'End'}));
+   mapDialog.close();
+  }
   return {plates:expected.length,collected:total,maps};
  };
 }
@@ -119,6 +138,23 @@ function driver(){
    const result=await page.evaluate(args=>window.traceRun(...args),[expected,lang]);
    assert.deepEqual(errors,[]);
    console.log(lang,result);
+   await page.close();
+  }
+  for(const failure of ['404','network','invalid']){
+   const page=await browser.newPage({reducedMotion:'reduce'});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.route('https://**',r=>r.abort());
+   await page.route('**/route.json',r=>failure==='network'?r.abort():
+    r.fulfill({status:failure==='404'?404:200,body:'{'}));
+   await page.goto('http://127.0.0.1:8000/');
+   await page.waitForFunction(()=>window.OsakaGame);
+   await page.click('#strip');
+   await page.waitForFunction(()=>OsakaGame.snapshot().state==='over');
+   assert.equal(await page.evaluate(()=>OsakaGame.snapshot().station),'#1');
+   assert.equal(await page.locator('.loop-map-button,#route-map[open]').count(),0);
+   assert.deepEqual(errors,[]);
+   console.log('playable without route:',failure);
    await page.close();
   }
  }finally{await browser.close();}

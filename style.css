@@ -1070,11 +1070,15 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 #route-map::backdrop { background:#07061cc9; }
 html:has(#route-map[open]) { overflow:hidden; }
 .map-head, .map-picker { display:flex; justify-content:space-between; gap:8px; align-items:center; }
-.map-head { margin-bottom:10px; }
-.map-head h2 { flex:1; display:flex; align-items:center; justify-content:space-between; font:inherit; margin:0; color:#fff1d6; }
-.map-head span { color:var(--neon2); font-size:14px; }
-.map-head span:last-child { color:#ffcd55; }
-.map-head span:last-child::before { content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; }
+.map-head h2 { flex:1; font:inherit; margin:0; color:#fff1d6; }
+.map-trip, .map-progress {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px;
+  color:#fff1d6; overflow-wrap:anywhere;
+}
+.map-progress { margin:4px 0 10px; color:var(--neon2); }
+.map-progress, .map-plates { font-size:14px; }
+.map-plates { color:#ffcd55; }
+.map-plates::before { content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; }
 .map-head .loop-board-close { margin:0; width:34px; height:34px; }
 .map-view { position:relative; width:688px; max-width:calc(100vw - 38px); }
 .map-view canvas { display:block; width:100%; image-rendering:pixelated; cursor:crosshair; touch-action:manipulation; }
@@ -1097,7 +1101,7 @@ html:has(#route-map[open]) { overflow:hidden; }
   .map-view { width:344px; }
   .map-cities span { font-size:12px; border-width:1px; padding:0 3px; }
   .map-cities::after { width:8px; height:8px; border-width:1px; box-shadow:0 0 0 1px #12102a; }
-  .map-head span { font-size:12px; }
+  .map-progress, .map-plates { font-size:12px; }
   .map-Kyoto { transform:translate(1px,-145%); }
   .map-Osaka { transform:translate(-100%,-245%); }
   .map-picker output { font-size:14px; padding-inline:5px; }

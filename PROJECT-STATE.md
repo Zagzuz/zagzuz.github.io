@@ -44,6 +44,13 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - Each collected or missed plate advances the HUD, results and map by one station. Lookahead for wider screens does not advance the run. Gold marks collected stations and the picker shows repeat pickup counts. Tap or hover the map, or use the arrow keys and buttons to inspect stations.
 - Run `python -m unittest discover -s scripts/route` for the route audit. With the local server running, Chrome installed and Playwright Core available, `node scripts/test-game-route.cjs` checks the drawn plates, HUD, results and map through both turns in JA and EN.
 
+## Task 16 · LOOPLINE map progress
+
+- The map header reads both endpoints from the route steps. Stations passed (延べ通過駅数) counts all 168 plate encounters on the outbound trip, including misses and 19 revisits. Plates counts pickups. Both counters keep accumulating after a turn.
+- The first plate is at the origin, so zero and one pass both show 0 km. The map sums the geometry between step offsets with the generator's haversine formula and rounds each leg to metres. It displays cumulative kilometres rounded to the nearest km against the one-way 320 km.
+- Each one-way traversal is a lap. The endpoint belongs to the arriving lap. The next 167 passes return to the start without repeating the turning station. The header shows the lap and direction after the first turn. If route loading fails, LOOPLINE uses numbered plates and omits the map button.
+- Run `node --test scripts/test-route-progress.mjs` with Node 22 for the progress checks. The browser test in Task 14 also checks the new header, reset, reopening and failed route requests.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

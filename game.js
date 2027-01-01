@@ -1,4 +1,4 @@
-import {showRouteMap} from './route-map.js';
+import {prepareRoute,showRouteMap} from './route-map.js';
 
 export function init(route){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
@@ -10,10 +10,11 @@ const chars = [
  {id:'momo', ja:'桃太郎', en:'Momotarō'}
 ];
 // Only the lookup turns around. The run counts every plate reached, including misses.
-const end=route.steps.length-1;
+const journey=prepareRoute(route);
 function stationAt(ordinal){
- const phase=ordinal%(2*end);
- return route.steps[phase<=end?phase:2*end-phase];
+ if(journey)return journey.stationAt(ordinal);
+ const number='#'+(ordinal+1);
+ return {ja:number,en:number};
 }
 function stationName(step){return tr(step.ja,step.en);}
 let stationCount=0;
@@ -561,7 +562,7 @@ function update(dt){
   const plateY=16*u+p.lift;
   if(crosses(c,dx,prevY,y,p.x-17*u,p.x+17*u,plateY-24*u,plateY+7*u)){
    p.got=true;collected++;addCombo();bonus+=50;
-   pickups.set(p.station.ja,(pickups.get(p.station.ja)||0)+1);
+   if(journey)pickups.set(p.station.ja,(pickups.get(p.station.ja)||0)+1);
    if(!reduced.matches)for(let i=0;i<6&&particles.length<40;i++)particles.push({x:p.x,y:roof()-plateY,vx:rand(-30,30),vy:rand(-35,-10),life:.4,max:.4,size:1.5*u,c:'#ffe27a'});
   }else if(p.x<c-20*u){
    p.missed=true;combo=0;
@@ -628,14 +629,13 @@ function renderBoard(){
  ];
  for(const [k,v] of rows){const d=el('div','',list);const dt=el('dt','',d);dt.textContent=k;const dd=el('dd','',d);dd.textContent=v;}
  const foot=el('div','loop-board-foot',board);foot.textContent=tr('▸ タップでもう一回','▸ Tap to retry');
+ if(!journey)return;
  const map=el('button','loop-map-button',foot);
  map.type='button';map.textContent=tr('路線マップ','Route map');
  map.setAttribute('aria-haspopup','dialog');
  map.addEventListener('pointerdown',e=>e.stopPropagation());
  map.addEventListener('click',()=>{
-  const current=currentStation();
-  const reverse=stationCount>1&&stationAt(stationCount-2).index>current.index;
-  showRouteMap(mapDialog,map,route,{current,reverse,stationCount,collected,pickups});
+  showRouteMap(mapDialog,map,route,{...journey.progress(stationCount),collected,pickups});
  });
 }
 
