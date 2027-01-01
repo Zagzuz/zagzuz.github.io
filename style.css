@@ -711,7 +711,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .shop a:active { transform:none; }
 .cinema a:focus-visible, .office a:focus-visible, .billboard a:focus-visible { outline:3px solid var(--focus); outline-offset:5px; }
 
-/* Reserve the lower pavement for the 94 × 44 Momotaro canvas (up to 5×). */
+/* Reserve the lower pavement for the 126 × 62 Momotaro canvas (up to 4×). */
 .ground { min-height:184px; }
 @media (max-width:959px) { .ground i { display:none; } }
 @media (max-width:759px) { .ground { min-height:148px; } }
@@ -1024,7 +1024,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 /* Momotaro and the oni stand on the street itself, with no panel. */
 .tale { position:absolute; left:50%; bottom:4px; z-index:4; width:auto; height:auto;
   transform:translateX(-50%); pointer-events:none; background:transparent;
-  image-rendering:pixelated; image-rendering:crisp-edges; }
+  image-rendering:crisp-edges; image-rendering:pixelated; }
 @media (max-width:759px) {
   .tale { bottom:2px; }
 }
