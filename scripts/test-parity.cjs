@@ -13,6 +13,25 @@ const messages = require('../i18n.js');
 function advance() {
   const speeds=[0,10,30,60,90,120,180].map(t=>multiplier(t));
   if(speeds.join()!=='1,1,2,4,4,4,4'||ramp()!==1)throw Error('LOOPLINE pace');
+  const [plate]=plates;
+  const saved={...plate};
+  const drawImage=ctx.drawImage;
+  const seen=new Set();
+  ctx.drawImage=function(image,x,y,w,h){
+    if(x<0||x+w>W||y<0||y+h>roof()+1||!ctx.globalAlpha)throw Error('landmark bounds');
+    seen.add(image);
+    drawImage.call(this,image,x,y,w,h);
+  };
+  plate.x=center()+baseSpeed()*.5;
+  for(const ja of ['新今宮','大阪城公園','大阪','京都','稲荷','嵯峨嵐山','奈良','元町','舞子']){
+    plate.station={ja};
+    drawLandmark(theme());
+    drawLandmark(theme());
+    if(!seen.has(landmarkArt(ja,theme(),winter,snowCap)))throw Error('landmark '+ja);
+  }
+  if(seen.size!==9)throw Error('distinct landmark cache');
+  Object.assign(plate,saved);
+  ctx.drawImage=drawImage;
   for (let i = 0; stationCount < 4 && i < 1800 && state === 'running'; i++) {
     const train = grounded && supportAt(center());
     if (train && train.x + train.w - center() <= targetSpeed() * .036) jump();

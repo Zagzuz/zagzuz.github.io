@@ -20,6 +20,7 @@ function audit(){
  window.simulate=async function(seeds){
   const {buildNetwork,generateRoute}=await import('./route-generator.js');
   const graph=buildNetwork(source);
+  const expectedArt=new Set(['新今宮','大阪城公園','大阪','京都','稲荷','嵯峨嵐山','奈良','元町','舞子']);
   await linesReady;
   const results=[];
   for(const [seed,fixed] of seeds){
@@ -77,6 +78,17 @@ function audit(){
      if(drawn[plates.indexOf(p)]!==route.steps[n][i18n.lang])throw Error('plate order');
      p.checked=true;
     }
+    if(p&&!p.artChecked&&p.x-center()<targetSpeed()*.55){
+     const originalImage=ctx.drawImage;
+     let art=null;
+     ctx.drawImage=image=>{art=image;};
+     drawLandmark(theme());
+     ctx.drawImage=originalImage;
+     const key=route.steps[n].ja;
+     if(!!art!==expectedArt.has(key)||art!==landmarkArt(key,theme(),winter,snowCap))
+      throw Error('wrong landmark at '+key);
+     p.artChecked=true;
+    }
     const t=grounded&&supportAt(center());
     if(t){
      const v=targetSpeed();
@@ -91,7 +103,7 @@ function audit(){
     update(1/60);
     if(airborne&&grounded)landings++;
     if(stationCount!==n){
-     if(!p?.checked||!p.got||stationCount!==n+1)throw Error(JSON.stringify({seed,fixed,n,p,elapsed,y,center:center(),trains}));
+     if(!p?.checked||!p.artChecked||!p.got||stationCount!==n+1)throw Error(JSON.stringify({seed,fixed,n,p,elapsed,y,center:center(),trains}));
      names.add(p.station.ja);
      passes.push([n+1,p.station.ja,p.station.en,elapsed.toFixed(3),ramp().toFixed(4)]);
     }

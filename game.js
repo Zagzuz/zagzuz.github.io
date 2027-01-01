@@ -1,5 +1,6 @@
 import {prepareRoute,showRouteMap} from './route-map.js';
 import {multiplier} from './pace.js';
+import {landmarkArt} from './landmarks.js';
 
 export function init(source){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
@@ -696,6 +697,29 @@ function drawSnow(){
   ctx.fillRect(Math.floor(x),Math.floor(y),1,1);
  }
 }
+function drawLandmark(th){
+ if(state==='idle'||!journey)return;
+ const next=plates.find(p=>!p.missed&&!p.got);
+ const age=elapsed-lastPass;
+ const still=reduced.matches;
+ // Keep a fixed skyline anchor. Crossfade only at adjacent landmark stops.
+ const prior=stationCount&&age<.35&&!still?
+  landmarkArt(currentStation().ja,th,winter,snowCap):null;
+ const eta=next?(next.x-center())/targetSpeed():Infinity;
+ const upcoming=eta<1.45?landmarkArt(next.station.ja,th,winter,snowCap):null;
+ if(!prior&&!upcoming)return;
+ const size=Math.max(1,Math.floor(roof()*S/46))/S;
+ const x=Math.round(W*S*.64)/S-40*size;
+ const y=Math.round(roof()*S)/S-46*size;
+ const fade=clamp(age/.35,0,1);
+ function paint(image,alpha){
+  ctx.globalAlpha=.83*alpha;
+  ctx.drawImage(image,x,y,80*size,46*size);
+ }
+ if(prior)paint(prior,1-fade);
+ if(upcoming)paint(upcoming,still?1:Math.min(fade,clamp((1.45-eta)/.55,0,1)));
+ ctx.globalAlpha=1;
+}
 function drawScene(){
  const th=theme(),rm=reduced.matches;
  const off=travel;
@@ -710,6 +734,7 @@ function drawScene(){
  }
  skyline(th,0,th.far,off*.18,ground-3,Math.min(ground*.48,40));
  skyline(th,1,th.near,off*.43,ground-3,Math.min(ground*.37,31));
+ drawLandmark(th);
  if(winter)drawSnow();
 
  if(bgTrainX!==null&&state==='idle'){
