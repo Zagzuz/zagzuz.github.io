@@ -23,7 +23,7 @@ function currentStation(){return stationAt(Math.max(0,stationCount-1));}
 const pal={k:'#211c24',b:'#98633e',d:'#56382e',c:'#f3dfb5',h:'#e7c77b',s:'#f6d2aa',r:'#d94b38',y:'#e8b84f',p:'#f3a2a5',m:'#8b3e35',g:'#5cb85c',G:'#2f7d3a',l:'#b9e08a'};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const winter=document.documentElement.classList.contains('winter');
+let winter=document.documentElement.classList.contains('winter');
 const strip=document.getElementById('strip');
 const rail=strip.closest('.rail');
 const canvas=strip.querySelector('canvas');
@@ -40,6 +40,7 @@ let raf=0,last=0,amb=0,overAt=0;
 let inView=false;
 function visible(){return inView&&!document.hidden;}
 let trains=[],plates=[],particles=[],stationsBg=[];
+let idleTrains=null;
 let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
@@ -184,6 +185,7 @@ function fillTrack(){
  while(nextX<W+100)nextX=spawnTrain(nextX);
 }
 function resetWorld(){
+ idleTrains=null;
  trains=[];plates=[];particles=[];stationCount=0;pickups.clear();trainSerial=0;gapSerial=0;
  elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
@@ -656,13 +658,13 @@ function skyline(th,layerIdx,color,off,base,height){
     if((Math.floor(wx+wy)+Math.abs(n))%3===0)ctx.fillRect(x+wx,wy,2,2);
  }
 }
-function snowCap(x,y,w,k){
- rect(x+k,y-k,w-2*k,k,'#bed9ed');
- rect(x+w*.08,y-2*k,w*.34,k,'#ecfaff');
- rect(x+w*.61,y-2*k,w*.22,k,'#ecfaff');
+function snowCap(x,y,w,k,fill=rect){
+ fill(x+k,y-k,w-2*k,k,'#bed9ed');
+ fill(x+w*.08,y-2*k,w*.34,k,'#ecfaff');
+ fill(x+w*.61,y-2*k,w*.22,k,'#ecfaff');
 }
 // Normalized positions avoid lines of flakes at widths divisible by a fixed stride.
-const flakes=winter?Array.from({length:64},(_,i)=>({x:hash(i,21),y:hash(i,22)})):[];
+const flakes=Array.from({length:64},(_,i)=>({x:hash(i,21),y:hash(i,22)}));
 function drawSnow(){
  const time=reduced.matches?0:amb;
  ctx.fillStyle='rgba(232,248,255,.7)';
@@ -775,14 +777,14 @@ function drawBokeScene(){
   }
  }
 }
-function drawWheel(cx,cy,r,spin){
- rect(cx-r,cy-r,r*2,r*2,'#1b1b24');
- rect(cx-r+1,cy-1,r*2-2,2,'#8d8698');
+function drawWheel(cx,cy,r,spin,fill){
+ fill(cx-r,cy-r,r*2,r*2,'#1b1b24');
+ fill(cx-r+1,cy-1,r*2-2,2,'#8d8698');
  const a=spin, dx=Math.cos(a)* (r-1), dy=Math.sin(a)*(r-1);
- rect(cx+dx-0.6,cy+dy-0.6,1.4,1.4,'#d9d0c4');
- rect(cx-dx-0.6,cy-dy-0.6,1.4,1.4,'#d9d0c4');
+ fill(cx+dx-0.6,cy+dy-0.6,1.4,1.4,'#d9d0c4');
+ fill(cx-dx-0.6,cy-dy-0.6,1.4,1.4,'#d9d0c4');
 }
-function drawTrain(t){
+function drawTrain(t,fill=rect){
  const k=t.k||u,b=ground,top=roof();
  if(t.x>W+2||t.x+t.w<-2)return;
  const cars=t.cars&&t.cars.length?t.cars:[t.w];
@@ -792,53 +794,87 @@ function drawTrain(t){
   const cw=cars[i], head=i===0, tail=i===cars.length-1;
   const bob=reduced.matches?0:Math.sin(travel*.07+i*1.3)*.45*k;
   const bodyTop=top+bob;
-  rect(x-0.7*k,bodyTop-0.4*k,cw+1.4*k,18.2*k,'#2a160e');
-  rect(x,bodyTop,cw,17*k,'#f08a32');
-  rect(x,bodyTop+2.5*k,cw,1*k,'#d96d22');
-  rect(x,bodyTop+4*k,cw,7*k,'#f39a45');
+  fill(x-0.7*k,bodyTop-0.4*k,cw+1.4*k,18.2*k,'#2a160e');
+  fill(x,bodyTop,cw,17*k,'#f08a32');
+  fill(x,bodyTop+2.5*k,cw,1*k,'#d96d22');
+  fill(x,bodyTop+4*k,cw,7*k,'#f39a45');
   const lit=theme().stars?'#f4d99e':'#ffe7a8';
   const dim=theme().stars?'#6d5a3a':'#c9844a';
   // Long cars can span many screens. Visit only visible windows.
   const stride=11*k,skip=Math.max(0,Math.floor((-x-5*k)/stride));
   for(let j=5*k+skip*stride;j<cw-9*k&&x+j<W;j+=stride){
    const pass=Math.floor((travel+x+j)/18)%3;
-   rect(x+j,bodyTop+4.5*k,7*k,6*k,'#2a3148');
-   rect(x+j+1*k,bodyTop+5.5*k,5*k,4*k,pass===0?lit:dim);
+   fill(x+j,bodyTop+4.5*k,7*k,6*k,'#2a3148');
+   fill(x+j+1*k,bodyTop+5.5*k,5*k,4*k,pass===0?lit:dim);
   }
-  rect(x,bodyTop+12*k,cw,1.5*k,'#fff0d2');
-  rect(x,bodyTop+15*k,cw,2*k,'#b95728');
+  fill(x,bodyTop+12*k,cw,1.5*k,'#fff0d2');
+  fill(x,bodyTop+15*k,cw,2*k,'#b95728');
   if(head){
-   rect(x,bodyTop,3.2*k,17*k,'#3a1c10');
-   rect(x+0.6*k,bodyTop+3*k,2.4*k,12*k,'#ffd2a1');
-   rect(x+1*k,bodyTop+6*k,4*k,4*k,'#2a3148');
-   rect(x+1.5*k,bodyTop+7*k,2.5*k,2.5*k,lit);
+   fill(x,bodyTop,3.2*k,17*k,'#3a1c10');
+   fill(x+0.6*k,bodyTop+3*k,2.4*k,12*k,'#ffd2a1');
+   fill(x+1*k,bodyTop+6*k,4*k,4*k,'#2a3148');
+   fill(x+1.5*k,bodyTop+7*k,2.5*k,2.5*k,lit);
   }
   if(tail){
-   rect(x+cw-3.2*k,bodyTop,3.2*k,17*k,'#3a1c10');
-   rect(x+cw-3*k,bodyTop+3*k,2.4*k,12*k,'#c85d25');
-   rect(x+cw-5*k,bodyTop+6*k,3.5*k,4*k,'#2a3148');
+   fill(x+cw-3.2*k,bodyTop,3.2*k,17*k,'#3a1c10');
+   fill(x+cw-3*k,bodyTop+3*k,2.4*k,12*k,'#c85d25');
+   fill(x+cw-5*k,bodyTop+6*k,3.5*k,4*k,'#2a3148');
   }
   // Dark seams between cars so each roof edge stays readable.
   if(!tail){
-   rect(x+cw-0.8*k,bodyTop,1.6*k,17*k,'#2a160e');
+   fill(x+cw-0.8*k,bodyTop,1.6*k,17*k,'#2a160e');
   }
-  if(winter)snowCap(x,bodyTop,cw,k);
-  drawWheel(x+8*k,b-2.2*k,2.3*k,spin+i);
-  drawWheel(x+cw-8*k,b-2.2*k,2.3*k,spin+i+.8);
+  if(winter)snowCap(x,bodyTop,cw,k,fill);
+  drawWheel(x+8*k,b-2.2*k,2.3*k,spin+i,fill);
+  drawWheel(x+cw-8*k,b-2.2*k,2.3*k,spin+i+.8,fill);
   if(!tail){
    const gx=x+cw;
-   rect(gx-1.2*k,top+5*k,2.4*k,9*k,'#3a3348');
-   rect(gx-.6*k,top+6*k,1.2*k,7*k,'#6d657c');
-   rect(gx-1.6*k,b-5*k,3.2*k,1.4*k,'#81778a');
+   fill(gx-1.2*k,top+5*k,2.4*k,9*k,'#3a3348');
+   fill(gx-.6*k,top+6*k,1.2*k,7*k,'#6d657c');
+   fill(gx-1.6*k,b-5*k,3.2*k,1.4*k,'#81778a');
   }
   x+=cw;
  }
  // Continuous roof so the joins stay runnable, with a hard edge under it.
- rect(t.x-1.1*k,top-0.6*k,t.w+2.2*k,3.4*k,'#2a160e');
- rect(t.x,top,t.w,2.4*k,'#ffe0b0');
- rect(t.x,top+2.2*k,t.w,1.15*k,'#6a3014');
- rect(t.x-1.4*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
- rect(t.x+t.w-0.8*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
+ fill(t.x-1.1*k,top-0.6*k,t.w+2.2*k,3.4*k,'#2a160e');
+ fill(t.x,top,t.w,2.4*k,'#ffe0b0');
+ fill(t.x,top+2.2*k,t.w,1.15*k,'#6a3014');
+ fill(t.x-1.4*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
+ fill(t.x+t.w-0.8*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
+}
+// Blending a translucent cached edge over the skyline rounds colors twice.
+// Cache only whole backing pixels covered by opaque train rectangles. Replay
+// exposed rectangles in paint order, then stamp their detailed interiors.
+function cacheTrains(sx,sy){
+ const image=document.createElement('canvas');
+ image.width=canvas.width;image.height=canvas.height;
+ const g=image.getContext('2d'),commands=[],edges=[],solid=[];
+ function record(x,y,w,h,c){
+  const part={x,y,w,h,c};
+  commands.push(part);
+  const l=x*sx,r=(x+w)*sx,t=y*sy,b=(y+h)*sy;
+  if(solid.some(s=>l>=s.left&&r<=s.right&&t>=s.top&&b<=s.bottom))return;
+  edges.push(part);
+  const left=Math.ceil(l),right=Math.floor(r),top=Math.ceil(t),bottom=Math.floor(b);
+  if(right>left&&bottom>top){
+   solid.push({left,right,top,bottom});
+   g.rect(left,top,right-left,bottom-top);
+  }
+ }
+ for(const t of trains)drawTrain(t,record);
+ g.clip();
+ g.setTransform(sx,0,0,sy,0,0);
+ for(const p of commands){g.fillStyle=p.c;g.fillRect(p.x,p.y,p.w,p.h);}
+ return {image,edges};
+}
+function drawTrains(sx,sy){
+ if(state!=='idle'){
+  for(const t of trains)drawTrain(t);
+  return;
+ }
+ if(!idleTrains)idleTrains=cacheTrains(sx,sy);
+ for(const p of idleTrains.edges)rect(p.x,p.y,p.w,p.h,p.c);
+ ctx.save();ctx.resetTransform();ctx.drawImage(idleTrains.image,0,0);ctx.restore();
 }
 function startLightPhase(){
  const fade=startFx>0.28?1:startFx/0.28;
@@ -968,7 +1004,7 @@ function draw(){
  }
  vignette.style.opacity=intensity.toFixed(3);
 
- for(const t of trains)drawTrain(t);
+ drawTrains(sx,sy);
  const lights=lightPhase();
  if(lights){drawStartShadows(lights);drawStartLights(lights);}
  for(const p of particles){
@@ -1158,14 +1194,18 @@ window.addEventListener('scroll',()=>{
 });
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(strip);
 else window.addEventListener('resize',resize);
-reduced.addEventListener('change',kick);
-darkQuery.addEventListener('change',()=>{syncScene();draw();});
-new MutationObserver(()=>{
+reduced.addEventListener('change',()=>{idleTrains=null;kick();});
+darkQuery.addEventListener('change',()=>{idleTrains=null;syncScene();draw();});
+new MutationObserver(records=>{
+ const snowy=document.documentElement.classList.contains('winter');
+ if(snowy===winter&&!records.some(r=>r.attributeName==='lang'))return;
+ winter=snowy;
+ idleTrains=null;
  hudText();renderBoard();
  if(event)renderBoke();
  if(burst)renderBurst();
  draw();
-}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+}).observe(document.documentElement,{attributes:true,attributeFilter:['lang','class']});
 
 rail.classList.add('loopline');
 window.OsakaGame={
