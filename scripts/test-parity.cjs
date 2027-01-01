@@ -8,6 +8,52 @@ const {buildNetwork, generateRoute} = require('../route-generator.js');
 const network = buildNetwork(source);
 const messages = require('../i18n.js');
 
+// Sample the real painters in the test browser without changing the live
+// canvas. Compare the hat brim and roof snow with their moving anchors.
+function winterArt(expected) {
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  check(winter === expected, 'railway season');
+  const saved = ch, {fillRect, drawImage} = ctx;
+  const s = u * (W < 200 ? .95 : 1);
+  let brim;
+  ctx.save();
+  try {
+    ctx.resetTransform();
+    ctx.drawImage = () => {};
+    ctx.fillRect = (x, y, w, h) => {
+      if (ctx.fillStyle === '#fff9e9' && w > h) {
+        brim = new DOMPoint(x + w / 2, y + h).matrixTransform(ctx.getTransform());
+      }
+    };
+    for (const x of [10, 33]) {
+      const bottom = 60 - x;
+      for (const character of chars) {
+        ch = character;
+        brim = null;
+        drawCharacter(x, bottom, 0);
+        const cx = x + (ch.id === 'rabbit' ? 10.5 : 11) * s;
+        const cy = bottom - (ch.id === 'frog' ? 16 : 14) * s;
+        check(expected ? brim && Math.hypot(brim.x - cx, brim.y - cy) < .01 : !brim, ch.id + ' hat');
+      }
+      brim = null;
+      drawPassenger(x, bottom, 1);
+      check(expected ? brim && Math.hypot(brim.x - x - 6, brim.y - bottom + 7) < .01 : !brim, 'passenger hat');
+      let cap;
+      drawTrain({x, w:50, k:1}, (left, top, w, h, color) => {
+        if (color === '#bed9ed') cap = [left, top + h];
+      });
+      check(expected ? cap && cap[0] === x + 1 && cap[1] === roof() : !cap, 'train roof snow');
+    }
+  } finally {
+    ch = saved;
+    ctx.fillRect = fillRect;
+    ctx.drawImage = drawImage;
+    ctx.restore();
+  }
+  const hat = bokeArt('passenger').querySelector('[fill="#ef3947"]');
+  check(!!hat === expected, 'passenger portrait hat');
+}
+
 // Like test-game-route, drive real physics in the test browser only.
 // Start and jump through the UI before advancing to the results screen.
 function advance() {
@@ -28,6 +74,10 @@ function advance() {
     drawLandmark(theme());
     drawLandmark(theme());
     if(!seen.has(landmarkArt(ja,theme(),winter,snowCap)))throw Error('landmark '+ja);
+    const art=landmarkArt(ja,theme(),winter,snowCap);
+    const pixels=art.getContext('2d').getImageData(0,0,art.width,art.height).data;
+    const snow=pixels.some((v,i)=>i%4===0&&v===236&&pixels[i+1]===250&&pixels[i+2]===255);
+    if(snow!==winter)throw Error('landmark snow '+ja);
   }
   if(seen.size!==9)throw Error('distinct landmark cache');
   Object.assign(plate,saved);
@@ -42,7 +92,7 @@ function advance() {
   return OsakaGame.snapshot();
 }
 const game = fs.readFileSync(require.resolve('../game.js'), 'utf8')
-  .replace('window.OsakaGame=', 'window.advance = ' + advance + '; window.OsakaGame=');
+  .replace('window.OsakaGame=', 'window.winterArt = ' + winterArt + '; window.advance = ' + advance + '; window.OsakaGame=');
 
 function street({lang, dark, winter, data, messages}) {
   const q = s => document.querySelector(s);
@@ -66,6 +116,13 @@ function street({lang, dark, winter, data, messages}) {
   check(document.documentElement.classList.contains('winter') === winter &&
     document.querySelectorAll('.snow').length === (winter ? 2 : 0), 'season');
   if (winter) { visible('.roof .snow'); visible('.street .snow'); }
+  window.winterArt(winter);
+  check((getComputedStyle(q('.fallback-hat')).display !== 'none') === winter, 'loading hat');
+  for (const selector of ['.board','.line-face','.postbox','.apt-roof','.marquee','.sign > .bulbrow:first-child']) {
+    const cap = getComputedStyle(q(selector), '::before');
+    check((cap.content === '""' && cap.backgroundColor === 'rgb(226, 245, 255)' &&
+      parseFloat(cap.height) > 0) === winter, 'snow cap ' + selector);
+  }
 
   for (const sel of ['.intro', '.cinema', '.scaffold', '#kansai', '.office', '#x-post',
     '#strip', '#strip canvas', '#hud', '.ground', '#tale', '.road']) visible(sel);
@@ -138,15 +195,17 @@ function sceneryClock() {
 const scenery = fs.readFileSync(require.resolve('../scenery.js'), 'utf8')
   .replaceAll('setTimeout(', 'streetTimer(').replaceAll('clearTimeout(', 'cancelStreetTimer(');
 
-async function idleStreet(page) {
-  await page.evaluate(() => {
+async function idleStreet(page, winter) {
+  await page.evaluate(winter => {
     const parts = [];
     function watch(el, name, read) {
       if (!el.checkVisibility({opacityProperty:true, visibilityProperty:true}) ||
           !el.offsetWidth || !el.offsetHeight || getComputedStyle(el).pointerEvents !== 'none') {
         throw Error('hidden or interactive ' + name);
       }
-      parts.push({el, name, read, original:read()});
+      const part = {el, name, read, original:read()};
+      parts.push(part);
+      return part;
     }
     for (const el of document.querySelectorAll('.street .cat, .street .lamp')) {
       if (!el.offsetWidth && el.closest('.ground')) continue; // Duplicate pair omitted below 1280.
@@ -163,7 +222,27 @@ async function idleStreet(page) {
       const base = {torii:w === 54 ? 60 : 72, posters:46, booth:64, queue:74,
         windows:52, balconies:72, cones:14, worker:42, bays:80, visitor:44, vending:42}[id];
       if (h > base) patch('flats', 0, h - base);
-      if (id === 'torii') patch('shide', h - base + (w === 54 ? 20 : 26), 8);
+      if (id === 'torii') {
+        const top = h - base;
+        // Check snow at both guardian heads and plinths as well as the beam.
+        // The whole snow mask must stay put through every paper and light step.
+        const mask = () => {
+          const pixels = el.getContext('2d').getImageData(0, top, w, base).data;
+          const indices = [];
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] === 226 && pixels[i+1] === 245 && pixels[i+2] === 255) indices.push(i / 4);
+          }
+          return indices;
+        };
+        const snow = mask();
+        const anchors = [[0,0],[10,base-35],[w-11,base-35],[2,base-13],[w-3,base-13]];
+        if (winter ? !anchors.every(([x,y]) => snow.includes(y*w+x)) : snow.length) throw Error('shrine snow');
+        const shide = patch('shide', top + (w === 54 ? 20 : 26), 8);
+        const original = snow.join();
+        shide.checkSnow = () => {
+          if (mask().join() !== original) throw Error('shrine snow moved');
+        };
+      }
       if (id === 'queue') patch('queue', h - 29, 23);
       if (['windows','balconies','roofs'].includes(id)) patch('windows', h - (base || h), base || h);
     }
@@ -193,7 +272,10 @@ async function idleStreet(page) {
         if (!visible.includes(first)) throw Error('unreachable ' + first.name);
         const changed = new Set();
         const sample = () => {
-          for (const p of visible) if (!changed.has(p) && p.read() !== p.original) changed.add(p);
+          for (const p of visible) {
+            p.checkSnow?.();
+            if (!changed.has(p) && p.read() !== p.original) changed.add(p);
+          }
         };
         sample();
         advanceStreet(sample);
@@ -206,7 +288,7 @@ async function idleStreet(page) {
         }
       }
     };
-  });
+  }, winter);
   for (const reducedMotion of ['reduce', 'no-preference', 'reduce']) {
     await page.emulateMedia({reducedMotion});
     await page.evaluate(reduced => checkIdle(reduced), reducedMotion === 'reduce');
@@ -350,7 +432,7 @@ async function version(browser, width, lang, colorScheme, season) {
     });
     const dark = colorScheme === 'dark';
     await page.evaluate(street, {lang, dark, winter:season === 'winter', data, messages});
-    await idleStreet(page);
+    await idleStreet(page, season === 'winter');
     await posters(page, lang);
     await railway(page, lang, dark);
     assert.deepEqual(errors, []);

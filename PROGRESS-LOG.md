@@ -52,3 +52,4 @@
 - 2027-01-02 Task 23 added seeded per-run LOOPLINE routes and disabled picker arrows at each limit. All 200 seeds reached 149 stations and both screenshot seeds passed across 20 versions.
 - 2027-01-02 Task 22 added a timed 4× ramp and nine station landmarks. All 20 perfect runs collected every plate and all 40 site versions passed parity.
 - 2027-01-02 Task 25 added stepped apartment lights, shide, cinema queue shifts, cat blinks and lamp dips. All 40 Chromium cases passed, including live reduced motion and off-screen pauses.
+- 2027-01-02 Task 25 fix 1 verified winter-only hats and snow caps, stationary shrine snow during idle motion and automatic March removal. All 40 parity cases passed with no site changes.

@@ -102,6 +102,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - `scenery.js` switches one random window at a time in each apartment group, every 4.2–6.3 seconds at night and 11–16.5 seconds at dusk. The compact gate now carries a short rope. Both gates sway the paper folds one source pixel. Where the cinema queue fits, visitors shift their weight in turn. Cats blink and streetlamps briefly dim.
 - Each canvas caches its poses and copies only the changed area. Intersection and page visibility suspend timers. Enabling reduced motion restores the still scene. Existing snow, hats, game and fight clocks are unchanged.
+- Keep all five idle effects active year-round when motion is enabled. Gate any winter detail on the shared `winter` class set by `motion.js` at page load. It follows the visitor’s local December–February calendar unless `?season=winter` or `?season=off` overrides it. March needs no code change. Snow stays on the gate and guardians while the paper moves. Hats belong only to LOOPLINE.
 - The parity test advances only scenery timers and checks the visible pixels and styles across motion preference changes. Full pages, enlarged strips and mid-page frame timings are in `personal-site-options/screens/task25/`. Keep checking software-rendered winter at 1920 px, where the original scene already missed frames.
 
 ## Next steps
