@@ -1,0 +1,74 @@
+name: letterboxd-probe
+
+on:
+  push:
+    branches: [cursor/cinema-watch-dates-6615]
+    paths:
+      - '.github/workflows/letterboxd-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe Letterboxd from the runner
+        run: |
+          set -u
+          BROWSER_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          probe() {
+            name="$1"; url="$2"; ua="$3"
+            code=$(curl -sS -L --max-time 25 -A "$ua" \
+              -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
+              -H 'Accept-Language: en-US,en;q=0.9' \
+              -o "/tmp/$name.html" -w '%{http_code} %{size_download}' "$url" || echo fail)
+            python3 - "$name" "$code" "$url" << 'PY'
+          import sys, re
+          from pathlib import Path
+          name, code, url = sys.argv[1], sys.argv[2], sys.argv[3]
+          text = Path(f"/tmp/{name}.html").read_text("utf-8", "replace")
+          title = re.search(r"<title>([^<]+)", text)
+          print(f"{name}: {code} {url}")
+          print("  title:", (title.group(1).strip() if title else "none")[:90])
+          print("  cloudflare:", "Just a moment" in text)
+          print("  item-name:", text.count("data-item-name"), "item-slug:", text.count("data-item-slug"), "film-slug:", text.count("data-film-slug"))
+          names = re.findall(r'data-item-name="([^"]+)"', text)[:5]
+          print("  names:", names)
+          PY
+          }
+          probe rss 'https://letterboxd.com/saigo_takamori/rss/' 'ruslan-site-refresh/1.0 (+https://zagzuz.github.io)'
+          probe films-plain 'https://letterboxd.com/saigo_takamori/films/' 'ruslan-site-refresh/1.0 (+https://zagzuz.github.io)'
+          probe films-browser 'https://letterboxd.com/saigo_takamori/films/' "$BROWSER_UA"
+          probe bydate-browser 'https://letterboxd.com/saigo_takamori/films/by/date/' "$BROWSER_UA"
+          probe bydate-mobile 'https://letterboxd.com/saigo_takamori/films/by/date/' 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+          probe film-browser 'https://letterboxd.com/film/parasite-2019/' "$BROWSER_UA"
+
+      - name: Probe with Playwright
+        run: |
+          python3 -m pip install -q playwright
+          python3 -m playwright install --with-deps chromium
+          python3 - << 'PY'
+          from playwright.sync_api import sync_playwright
+          import time
+          url = "https://letterboxd.com/saigo_takamori/films/by/date/"
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+              page = browser.new_page(
+                  user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                  locale="en-US",
+              )
+              page.goto(url, wait_until="domcontentloaded", timeout=30000)
+              title = page.title()
+              print("playwright initial", title)
+              deadline = time.time() + 25
+              while time.time() < deadline and title.startswith("Just a moment"):
+                  page.wait_for_timeout(1500)
+                  title = page.title()
+              names = page.eval_on_selector_all("[data-item-name]", "els => els.map(e => e.getAttribute('data-item-name'))")
+              slugs = page.eval_on_selector_all("[data-item-slug]", "els => els.map(e => e.getAttribute('data-item-slug'))")
+              print("playwright final", title)
+              print("playwright names", names[:8])
+              print("playwright slugs", slugs[:8])
+              browser.close()
+          PY
