@@ -1,0 +1,223 @@
+// Run from the repo root with Chrome, playwright-core and the local server.
+const {chromium} = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const data = require('../data.json');
+const route = require('../route.json');
+const messages = require('../i18n.js');
+
+// Like test-game-route, drive real physics in the test browser only.
+// Start and jump through the UI before advancing to the results screen.
+function advance() {
+  for (let i = 0; stationCount < 4 && i < 1800 && state === 'running'; i++) {
+    const train = grounded && supportAt(center());
+    if (train && train.x + train.w - center() <= targetSpeed() * .036) jump();
+    if (event && event.time >= 1.2) answer();
+    update(1 / 60);
+  }
+  finish();
+  return OsakaGame.snapshot();
+}
+const game = fs.readFileSync(require.resolve('../game.js'), 'utf8')
+  .replace('window.OsakaGame=', 'window.advance = ' + advance + '; window.OsakaGame=');
+
+function street({lang, dark, winter, data, messages}) {
+  const q = s => document.querySelector(s);
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  const visible = s => {
+    const el = q(s);
+    check(el?.checkVisibility({opacityProperty: true, visibilityProperty: true}) &&
+      el.offsetWidth && el.offsetHeight, 'missing or hidden ' + s);
+    return el;
+  };
+  const text = s => visible(s).innerText.replaceAll('\u00a0', ' ').trim();
+  const other = lang === 'ja' ? 'en' : 'ja';
+  const name = lang === 'ja' ? 'カラバリン・ルスラン' : 'Ruslan Karabalin';
+  check(document.documentElement.lang === lang && text('#language') === messages.language[other], 'toggle');
+  check(text('#who h1') === name && !document.body.innerText.replaceAll('\u00a0', ' ')
+    .includes(lang === 'ja' ? 'Ruslan Karabalin' : 'カラバリン・ルスラン'), 'name');
+  check(document.title === name + ' — ~/osaka', 'page title');
+  check(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow');
+  check(getComputedStyle(document.documentElement).getPropertyValue('--sky1').trim() ===
+    (dark ? '#07081c' : '#2b2f66') && OsakaGame.snapshot().timeOfDay === (dark ? 'night' : 'dusk'), 'theme');
+  check(document.documentElement.classList.contains('winter') === winter &&
+    document.querySelectorAll('.snow').length === (winter ? 2 : 0), 'season');
+  if (winter) { visible('.roof .snow'); visible('.street .snow'); }
+
+  for (const sel of ['.intro', '.cinema', '.scaffold', '#kansai', '.office', '#x-post',
+    '#strip', '#strip canvas', '#hud', '.ground', '#tale', '.road']) visible(sel);
+  for (const el of document.querySelectorAll('.' + lang + '[data-copy], .' + lang + ' [data-copy]')) {
+    const key = el.dataset.copy;
+    check(el.checkVisibility({visibilityProperty:true, opacityProperty:true}) &&
+      el.innerText.replaceAll('\u00a0', ' ') === messages[key][lang], key);
+  }
+  check(text('.butai-desc') === messages.description[lang], 'butai description');
+  const intro = [...q('.intro').querySelectorAll('.item.' + lang)].map(item => {
+    const key = item.querySelector('.k');
+    const colon = JSON.parse(getComputedStyle(key, '::after').content).replaceAll('\u00a0', ' ');
+    return key.innerText + colon + item.querySelector('.v').innerText;
+  }).join(' ' + text('.intro .' + lang + ' .sep') + ' ');
+  check(intro === (lang === 'ja'
+    ? '仕事：ソフトウェアエンジニア ｜ 趣味：映画・落語・漫才 ｜ 言語：ロシア語・英語・日本語'
+    : 'Job: Software engineer | Hobbies: cinema, rakugo, manzai | Languages: Russian, English, Japanese'), 'intro ' + intro);
+  check(text('.hoarding .value') === (lang === 'ja' ? 'butai（近日公開）' : 'butai (soon)') &&
+    !q('.scaffold a, .scaffold [role=link], a .scaffold'), 'unlinked butai');
+  check(text('.marquee .label') === messages.cinema[lang] && text('.office .label') === messages.code[lang], 'labels');
+  check(text('#gh-repos').includes(data.github.repos[0].name), 'GitHub repos');
+  const x = data.x;
+  const post = x['text_' + lang] || x.text;
+  check(text('#x-post') === (post.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g,' ').trim() || post.trim()), 'X post');
+  const plate = q('.postbox svg.' + lang);
+  check(plate.checkVisibility() && plate.getAttribute('aria-label') === messages.email[lang], 'mail plate');
+  check(q('.line-sign').target === '_blank' && q('.line-sign').getAttribute('aria-label') === 'LINE', 'LINE');
+  const links = {'.office a': data.github.url, '#x-link': x.url, '.postbox': 'mailto:heckfynook@gmail.com',
+    '.line-sign': 'https://line.me/ti/p/QEdnSrMvsf'};
+  for (const [sel, href] of Object.entries(links)) {
+    const el = visible(sel);
+    check(el.href === href, sel + ' destination');
+    el.scrollIntoView({block:'center'});
+    const r = el.getBoundingClientRect();
+    check(el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), sel + ' obstructed');
+  }
+  const boxes = ['.theater','.scaffold .site','.office a','#x-link','.postbox','#tale','.line-sign'];
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
+    const r = q(a).getBoundingClientRect(), s = q(b).getBoundingClientRect();
+    check(r.right <= s.left || s.right <= r.left || r.bottom <= s.top || s.bottom <= r.top, a + ' overlaps ' + b);
+  }
+}
+
+async function posters(page, lang) {
+  const links = page.locator('.facade a');
+  assert.equal(await links.count(), 3);
+  assert.equal(data.films.items.length, 3);
+  for (const [i, item] of data.films.items.entries()) {
+    const link = links.nth(i);
+    const label = item['title_' + lang] + ' (' + item.year + ')';
+    const href = lang === 'ja' ? item.filmarks : item.letterboxd;
+    assert.equal(new URL(href).hostname, lang === 'ja' ? 'filmarks.com' : 'letterboxd.com');
+    assert.equal(await link.getAttribute('href'), href);
+    assert.equal(await link.getAttribute('aria-label'), label);
+    assert.equal(await link.locator('img').getAttribute('alt'), label);
+    assert.ok(await link.locator('img').isVisible());
+    await link.hover();
+    const popup = page.locator('#film-popup:visible');
+    assert.equal(await popup.innerText(), label);
+    await page.mouse.move(1, 1);
+    await page.keyboard.press('Tab');
+    await link.focus();
+    assert.equal(await popup.innerText(), label);
+    await link.blur();
+  }
+}
+
+async function railway(page, lang, dark) {
+  const strip = page.locator('#strip');
+  assert.equal(await strip.getAttribute('aria-label'), messages.start[lang]);
+  // Give the game's IntersectionObserver a frame to resume after the posters.
+  await strip.evaluate(el => el.scrollIntoView({block:'center'}));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await strip.click();
+  await page.waitForFunction(() => OsakaGame.snapshot().dist > 0);
+  await strip.press('Enter');
+  await page.waitForFunction(() => !OsakaGame.snapshot().grounded && OsakaGame.snapshot().vy > 0);
+  const run = await page.evaluate(() => window.advance());
+  assert.equal(run.stationCount, 4);
+  assert.equal(run.state, 'over');
+  assert.equal(run.station, route.steps[3][lang]);
+  const button = page.locator('.loop-map-button');
+  assert.equal(await button.innerText(), messages.map[lang]);
+  await button.click();
+  const dialog = page.locator('#route-map[open]');
+  const slider = dialog.locator('canvas');
+  assert.ok(await dialog.isVisible());
+  assert.equal(await slider.getAttribute('aria-valuemax'), '4');
+  const reached = route.steps.slice(0, run.stationCount);
+  const cities = reached.filter(s => Object.hasOwn(route.cities, s.en)).map(s => s[lang]);
+  assert.deepEqual(await dialog.locator('.map-cities span').allTextContents(), cities);
+  // The trip header always names the destination. Inspect only the fogged view and picker.
+  assert.equal((await dialog.locator('.map-view').innerText()).trim(), cities.join('\n'));
+  const arrows = dialog.locator('.map-picker button');
+  for (const [direction, index] of [[1,3],[0,2],[0,1],[0,0],[0,0],[1,1]]) {
+    await arrows.nth(direction).click();
+    assert.equal(await slider.getAttribute('aria-valuenow'), String(index + 1));
+    assert.ok((await slider.getAttribute('aria-valuetext')).startsWith(reached[index][lang]));
+    assert.equal((await dialog.locator('output').innerText()).split(' ★')[0], reached[index][lang]);
+  }
+  const rails = await slider.evaluate((canvas, dark) => {
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const grey = dark ? 0x92939e : 0xb5b5bd;
+    let future = 0, traveled = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const rgb = pixels[i] << 16 | pixels[i+1] << 8 | pixels[i+2];
+      if (rgb === grey) future++;
+      if (rgb === 0x72faff) traveled++;
+    }
+    return {future, traveled};
+  }, dark);
+  assert.ok(rails.future > rails.traveled && rails.traveled > 0, JSON.stringify(rails));
+  await dialog.locator('.loop-board-close').click();
+  assert.ok(!await dialog.isVisible());
+  await page.locator('.loop-board .loop-board-close').click();
+  assert.equal(await strip.getAttribute('data-state'), 'idle');
+}
+
+async function version(browser, width, lang, colorScheme, season) {
+  const tag = [width, lang, colorScheme, season].join('-');
+  const page = await browser.newPage({viewport:{width, height:width === 390 ? 844 : 960},
+    colorScheme, reducedMotion:'reduce'});
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' || m.text().includes('ResizeObserver loop')) errors.push(m.text()); });
+  try {
+    await page.addInitScript(() => {
+      let seed = 667;
+      Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    });
+    // Keep external X media offline while preserving the portrait aspect ratio.
+    await page.route('https://pbs.twimg.com/**', r => r.fulfill({contentType:'image/svg+xml',
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="676" height="1200"/>'}));
+    await page.route('**/game.js', r => r.fulfill({contentType:'text/javascript', body:game}));
+    await page.goto('http://127.0.0.1:8000/?season=' + season);
+    await page.waitForFunction(() => window.OsakaGame && document.querySelector('#gh-repos').textContent);
+    const toggle = page.locator('#language');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
+    await toggle.click();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    await toggle.click();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
+    if (lang === 'en') await toggle.click();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images, img => img.decode()));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const dark = colorScheme === 'dark';
+    await page.evaluate(street, {lang, dark, winter:season === 'winter', data, messages});
+    await posters(page, lang);
+    await railway(page, lang, dark);
+    assert.deepEqual(errors, []);
+    console.log('PASS', tag);
+  } catch (error) {
+    throw new Error(tag + ' ' + errors.join(', '), {cause:error});
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    let count = 0;
+    for (const width of [390,768,1280,1440,1920]) for (const lang of ['ja','en']) {
+      for (const theme of ['light','dark']) for (const season of ['off','winter']) {
+        await version(browser, width, lang, theme, season);
+        count++;
+      }
+    }
+    assert.equal(count, 40);
+    console.log('All 40 versions passed');
+  } finally {
+    await browser.close();
+  }
+})();

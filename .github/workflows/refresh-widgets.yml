@@ -79,6 +79,7 @@ jobs:
             echo "Impeccable workflow did not start; running the same checks here."
             npx --yes impeccable@4.13.22 detect --github .
             npx --yes impeccable@4.13.22 detect --report-unused-ignores .
+            bash scripts/check-versions.sh
           fi
 
       - name: Fast-forward main

@@ -1,6 +1,5 @@
 name: impeccable
 
-# Draft only. Nothing has been pushed.
 # Deliberate choices (neon glow, pixel shadows, street textures, post-box shading)
 # and three verified static-scan false positives are waived in
 # .impeccable/config.json and inline comments in index.html, each with a reason.
@@ -15,6 +14,17 @@ permissions:
   contents: read
 
 jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check translations and all 40 Chromium versions
+        run: bash scripts/check-versions.sh
+
   detect:
     runs-on: ubuntu-latest
     env:
