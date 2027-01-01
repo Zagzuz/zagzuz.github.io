@@ -36,3 +36,4 @@
 - 2027-01-02 Task 8 replaced the email form with a linked post box, removed the LINE caption and verified both contact links across all 20 versions in Chromium.
 - 2027-01-02 Task 10 merged tasks 9 and 9b into dev, fixed the phone feedback signs and recurring bokes, and verified all 20 versions plus four 25-boke runs.
 - 2027-01-02 Task 11 stabilized moving LOOPLINE station names and checked early and top-speed frames in all 20 versions with normal and reduced motion.
+- 2027-01-02 Task 12 removed LOOPLINE’s speed cap after the original 72-second opening and verified jumps, quiz slowdowns and plate pickups across all 20 versions and five 20-minute runs.

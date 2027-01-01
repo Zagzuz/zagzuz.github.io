@@ -28,6 +28,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 9b** schedules the first boke after 9.25–10.75 seconds of active play. If dialogue loads late, the first boke stays due. Later bokes appear 15–25 seconds after an answer or timeout, regardless of train speed.
 - **Task 10** merged both pacing changes into dev. LOOPLINE reshuffles all 12 lines after each deck and prevents an immediate repeat. Success and timeout signs clear the score at 390 px. All 20 Chromium versions passed. JA and EN runs reached 25 bokes each with emulated touch at 390 px and mouse at 1280 px.
 - **Task 11** fixed moving LOOPLINE labels by rounding each plate’s horizontal drawing position to a whole canvas pixel during runs. Particles now draw behind the plates. All 19 station names stayed pixel-stable across 21 sampled speeds in all 20 Chromium versions. Early and top-speed captures also passed with reduced motion.
+- **Task 12** removed LOOPLINE’s speed cap. The first 72 seconds keep the old curve. After that, speed continues at the same slope, adding about 0.10× starting speed per minute. Train artwork keeps its size limit. Roof lengths and gaps follow the uncapped speed, and resizing preserves jump timing. The game checks the path across each physics step for landings and plate pickups. All 20 Chromium versions passed above 2.5× with normal and reduced motion. Five 20-minute simulations reached a target of 3.63× without a fall.
 
 ## Next steps
 

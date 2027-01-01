@@ -74,8 +74,13 @@ function baseSpeed(){
  const css=cssW<760?clamp(cssW*.64,210,300):clamp(300+(cssW-760)*.30,300,560);
  return css/S;
 }
-// Reach 95% of the speed increase in about 72 seconds of play.
-function ramp(){return 1+.8*(1-Math.exp(-elapsed/24));}
+// Continue along the tangent at 72 s: same opening and acceleration at
+// the join, then about another 0.10 times starting speed per minute.
+const rampTime=72,remaining=.8*Math.exp(-rampTime/24);
+function ramp(){
+ if(elapsed<=rampTime)return 1+.8*(1-Math.exp(-elapsed/24));
+ return 1.8-remaining+(elapsed-rampTime)*(remaining/24);
+}
 function targetSpeed(){return baseSpeed()*ramp();}
 function stationIndex(){return Math.floor(dist/120);}
 function scoreNow(){return Math.floor(dist/25)+bonus;}
@@ -115,27 +120,24 @@ function drawCharacter(x,bottom,variant,opts={}){
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
 
-let lastCarEnd=0,pendingTrain=0,trainSerial=0;
-function geometry(){
- // Keep jump timing comfortable as the trains accelerate.
- const reference=baseSpeed()*1.0;
- return clamp(targetSpeed()/reference,1,1.8);
-}
+let trainSerial=0;
 function spawnTrain(x,initial=false){
  const count=initial?4:3+Math.floor(Math.random()*4);
  const id=++trainSerial;
- const g=initial?1:geometry();
- const k=u*Math.pow(g,.72);
+ // Limit the artwork to the strip height. Car lengths still guarantee
+ // at least .66 s of roof per train, even at arbitrarily high speed.
+ const k=initial?u:u*Math.pow(Math.min(ramp(),1.8),.72);
+ const spd=targetSpeed();
  const cars=[];
  let w=0;
  for(let i=0;i<count;i++){
-  const cw=Math.max(rand(34,48)*k, targetSpeed()*rand(.22,.30));
+  const cw=Math.max(rand(34,48)*k, spd*rand(.22,.30));
   cars.push(cw);
   w+=cw;
  }
- trains.push({x,w,id,k,cars});
- lastCarEnd=x+w;
- const gap=initial?makeGap(k,'medium'):makeGap(k);
+ const reach=92*k;
+ trains.push({x,w,id,k,cars,reach});
+ const gap=makeGap(spd,jumpAir(spd,reach),initial?'medium':null);
  if(initial){
   addPlate(x+w*.42,0);
  }else if(id%2===0){
@@ -167,8 +169,8 @@ function resetWorld(){
   nextX+=shift;
  }
  // Guarantee a roof under the starting character.
- if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,k:u,cars:[50*u,50*u]});}
- y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;jumpHeld=false;cutJump=false;lastK=u;
+ if(!supportAt(c)){trains.unshift({x:c-40*u,w:100*u,id:0,k:u,cars:[50*u,50*u],reach:92*u});}
+ y=0;vy=0;grounded=true;coyote=0;jumpBuffer=0;jumpHeld=false;cutJump=false;lastReach=first.reach;
  bonus=0;collected=0;combo=0;bestCombo=0;hits=0;asked=0;
  squash=0;shake=0;tumble=0;runPhase=0;
  event=null;burst=null;eventBox.hidden=true;burstBox.hidden=true;board.hidden=true;
@@ -177,44 +179,40 @@ function resetWorld(){
  nextBoke=rand(9.25,10.75);
 }
 function bodyW(){return 16*u;}
-function supportAt(c){
- // Stay on or land on a roof when at least 30% of the character overlaps it.
- const half=bodyW()/2, left=c-half, right=c+half, need=bodyW()*.30;
- for(const t of trains){
-  const overlap=Math.min(right,t.x+t.w)-Math.max(left,t.x);
-  if(overlap>=need)return t;
- }
- return null;
+// Sweep the player's center through a box in the track's end-of-step
+// coordinates. Test height only during the horizontal overlap.
+function crosses(c,dx,fromY,toY,left,right,low,high){
+ if(c<left||c-dx>right)return false;
+ const dy=toY-fromY;
+ const enter=dx?fromY+dy*Math.max(0,1-(c-left)/dx):fromY;
+ const exit=dx?toY-dy*Math.max(0,(c-right)/dx):toY;
+ return Math.min(enter,exit)<=high&&Math.max(enter,exit)>=low;
+}
+function supportAt(c,dx=0,fromY=0,toY=0){
+ // 30% body overlap allows the center 20% of a body beyond either edge.
+ const margin=bodyW()*.20;
+ return trains.find(t=>crosses(c,dx,fromY,toY,t.x-margin,t.x+t.w+margin,-8*u,0));
 }
 function jumpHeight(){return clamp(ground*.36,21,32);}
-function jumpAir(spd,k){return clamp(92*Math.max(k,u)/Math.max(spd,1),.44,.82);}
-function jumpGravity(spd,k){const air=jumpAir(spd,k);return 8*jumpHeight()/(air*air);}
+function jumpAir(spd,reach){return clamp(reach/spd,.44,.82);}
+function jumpGravity(air){return 8*jumpHeight()/(air*air);}
 let gapSerial=0;
-function jumpReach(spd,k,hold){
- // Apex hang makes the real hop longer than the base air time.
- // A short tap cuts the rise, so it travels less far than a held jump.
- const air=jumpAir(spd,k);
- // Distance a jump can carry after leaving the roof edge.
- const full=spd*air*1.02;
- return hold?full:full*.80;
-}
-function makeGap(k,force){
+function makeGap(spd,air,force){
  // Gaps sit between whole trains. Short hops clear the short ones; wide
  // gaps need a held jump. Every gap is too wide to run across and still
  // clearable with a full jump at the current speed.
- const spd=Math.max(targetSpeed(),baseSpeed());
- const air=jumpAir(spd,k);
- const grav=jumpGravity(spd,k);
+ const grav=jumpGravity(air);
  const landWindow=8*u;
  const fallT=Math.sqrt(2*landWindow/Math.max(grav,1));
  // 30% overlap forgives about 0.4 body-widths across a gap, so keep every
  // gap wider than that. A run must still jump.
  const minGap=Math.max(spd*fallT+9*u, bodyW()*.45+8*u);
- const tap=jumpReach(spd,k,false);
- const full=Math.max(minGap+6*u, jumpReach(spd,k,true));
+ // Budget for the softened apex and the shorter rise of a tap.
+ const full=spd*air*1.02;
+ const tap=full*.80;
  const kind=force||(['short','medium','wide','medium'][gapSerial++%4]);
  let lo,hi;
-  if(kind==='short'){
+ if(kind==='short'){
   lo=minGap;
   hi=Math.max(lo+2*u, Math.min(tap*.78, full*.62));
  }else if(kind==='wide'){
@@ -224,18 +222,15 @@ function makeGap(k,force){
   lo=Math.max(minGap+2*u, tap*.84);
   hi=Math.max(lo+2*u, Math.min(tap*.98, full*.78));
  }
- if(hi<lo){lo=minGap;hi=Math.max(minGap+2*u, full*.86);}
- if(hi>full*.92) hi=full*.92;
- if(lo>hi) lo=Math.max(minGap, hi-2*u);
- const gap=rand(lo,hi);
- makeGap.last=kind;
- return gap;
+ // Leave takeoff room even at the .44 s air-time floor.
+ hi=Math.min(hi,full*.92);
+ return rand(Math.min(lo,hi),hi);
 }
 
 function resize(){
  const w=strip.clientWidth,h=strip.clientHeight;
  if(!w||!h)return;
- const oldS=S,oldW=W,oldY=y;
+ const oldS=S,oldCenter=center(),oldBase=baseSpeed(),oldU=u;
  cssW=w;cssH=h;
  S=w<760?2:(h>=180?2.75:2.4);
  if(h<145)S=Math.max(1.5,h/72);
@@ -244,18 +239,20 @@ function resize(){
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  ground=H-Math.max(7,Math.round(H*.10));
  u=clamp((ground-8)/66,.78,1.12);
- if(!trains.length||state==='idle'){
-  const keep=ch;resetWorld();ch=keep;
- }else if(Math.abs(oldS-S)>.01){
-  // Keep the running layout relative to the player when crossing breakpoints.
-  if(state==='over'){ /* board stays */ }
-  const ratio=oldS/S;
-  const oldCenter=oldW<300?Math.max(6,oldW*.055):Math.max(14,Math.min(oldW*.18,110));
-  const nc=playerX();
-  for(const t of trains){t.x=nc+(t.x-oldCenter)*ratio;t.w*=ratio;if(t.cars)t.cars=t.cars.map(cw=>cw*ratio);}
-  for(const p of plates)p.x=nc+(p.x-oldCenter)*ratio;
-  nextX=nc+(nextX-oldCenter)*ratio;
-  speed*=ratio;y=oldY;
+ if(state==='idle'){
+  resetWorld();
+ }else{
+  // Preserve time to each edge and jump duration, even if a long gap
+  // temporarily leaves no trains on screen. Artwork follows strip height.
+  const ratio=baseSpeed()/oldBase,scale=u/oldU,nc=center();
+  const move=x=>nc+(x-oldCenter)*ratio;
+  for(const t of trains){
+   t.x=move(t.x);t.w*=ratio;t.reach*=ratio;t.k*=scale;
+   t.cars=t.cars.map(cw=>cw*ratio);
+  }
+  for(const p of plates){p.x=move(p.x);p.lift*=scale;}
+  nextX=move(nextX);
+  lastReach*=ratio;speed*=ratio;topSpeed*=oldS/S;
  }
  fillTrack();
  placeChoice();
@@ -271,16 +268,15 @@ function start(){
  hudText();kick();
 }
 let activeG=370;
-let lastK=1;
-const G=()=>activeG;
+let lastReach=0;
 function jump(){
  const t=supportAt(center());
- if(t&&t.k)lastK=t.k;
+ if(t)lastReach=t.reach;
  const height=jumpHeight();
  // Longer air time and a lower arc keep the hop light, while a short
  // press still cuts the rise so the jump stays snappy.
- const air=jumpAir(targetSpeed(),lastK);
- activeG=8*height/(air*air);
+ const air=jumpAir(targetSpeed(),lastReach);
+ activeG=jumpGravity(air);
  vy=4*height/air;
  grounded=false;coyote=0;jumpBuffer=0;jumpHeld=true;cutJump=false;
  if(!reduced.matches){squash=-1;dust(3);}
@@ -493,16 +489,21 @@ function update(dt){
  for(const p of plates)p.x-=dx;
  nextX-=dx;
  fillTrack();
- trains=trains.filter(t=>t.x+t.w>-30);
-
- const c=center();
+ const c=center(),prevY=y,wasGrounded=grounded;
  if(grounded){
-  if(!supportAt(c)){grounded=false;coyote=.10;vy=0;}
+  // A step is at most 1/60 s. Even the shortest gap takes more than
+  // .44 * sqrt(2*u/jumpHeight()) seconds to cross after overlap.
+  const t=supportAt(c);
+  if(t)lastReach=t.reach;
+  else{
+   grounded=false;coyote=.10;vy=0;
+   activeG=jumpGravity(jumpAir(targetSpeed(),lastReach));
+  }
   runPhase+=dt*(9+5*clamp((speed/baseSpeed()-1),0,1));
  }
  if(!grounded){
   coyote-=dt;
-  let g=G();
+  let g=activeG;
   // Soften the apex so the hop floats without becoming sluggish.
   if(Math.abs(vy)<22*u)g*=.58;
   if(cutJump&&vy>0)g*=1.18;
@@ -510,30 +511,24 @@ function update(dt){
   // boke starts or ends mid-jump, so a hold covers the same distance.
   const jumpDt=dt*slow;
   vy-=g*jumpDt;
-  const prevY=y;
   y+=vy*jumpDt;
-  // Catch the roof even when a fast descent skips the old thin landing band.
-  // A roof can still be reached a little below the deck, but a deep fall misses.
-  if(vy<=0&&y<=0&&(prevY>=0||y>=-8*u)){
-   const t=supportAt(c);
-   if(t){
-    y=0;vy=0;grounded=true;jumpHeld=false;cutJump=false;
-    squash=0;shake=0;
-    if(jumpBuffer>0)jump();
-   }
+  // Don't land again on the roof we just walked off.
+  if(!wasGrounded&&vy<=0&&y<=0&&supportAt(c,dx,prevY,y)){
+   y=0;vy=0;grounded=!!supportAt(c);jumpHeld=false;cutJump=false;
+   if(!grounded)coyote=.10;
+   squash=0;shake=0;
+   if(jumpBuffer>0)jump();
   }
  }
+ trains=trains.filter(t=>t.x+t.w>-30);
  jumpBuffer=Math.max(0,jumpBuffer-dt);
  for(const p of plates){
   if(p.got)continue;
   const plateY=16*u+p.lift;
-  const pc=center();
-  const nearX=Math.abs(p.x-pc)<17*u;
-  const bodyLow=y,bodyHigh=y+19*u;
-  if(nearX&&plateY>=bodyLow-7*u&&plateY<=bodyHigh+5*u){
+  if(crosses(c,dx,prevY,y,p.x-17*u,p.x+17*u,plateY-24*u,plateY+7*u)){
    p.got=true;collected++;addCombo();bonus+=50;
    if(!reduced.matches)for(let i=0;i<6&&particles.length<40;i++)particles.push({x:p.x,y:roof()-plateY,vx:rand(-30,30),vy:rand(-35,-10),life:.4,max:.4,size:1.5*u,c:'#ffe27a'});
-  }else if(p.x<pc-20*u&&!p.missed){
+  }else if(p.x<c-20*u&&!p.missed){
    p.missed=true;combo=0;
   }
  }
@@ -731,7 +726,9 @@ function drawTrain(t){
   rect(x,bodyTop+4*k,cw,7*k,'#f39a45');
   const lit=theme().stars?'#f4d99e':'#ffe7a8';
   const dim=theme().stars?'#6d5a3a':'#c9844a';
-  for(let j=5*k;j<cw-9*k;j+=11*k){
+  // Long cars can span many screens. Visit only visible windows.
+  const stride=11*k,skip=Math.max(0,Math.floor((-x-5*k)/stride));
+  for(let j=5*k+skip*stride;j<cw-9*k&&x+j<W;j+=stride){
    const pass=Math.floor((travel+x+j)/18)%3;
    rect(x+j,bodyTop+4.5*k,7*k,6*k,'#2a3148');
    rect(x+j+1*k,bodyTop+5.5*k,5*k,4*k,pass===0?lit:dim);
