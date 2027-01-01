@@ -321,24 +321,6 @@
   })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
-  // say hi: open the mail client with the typed text as the body
-  const form = $('sayhi');
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = $('sayhi-text').value.trim();
-    const subject = document.documentElement.lang === 'en' ? 'Hello from your site' : 'サイトからこんにちは';
-    const href = form.action + '?subject=' + encodeURIComponent(subject) +
-      (text ? '&body=' + encodeURIComponent(text) : '');
-    const box = form.closest('.postwidget');
-    if (!reduced.matches) {
-      box.classList.remove('dropping');
-      void box.offsetWidth;
-      box.classList.add('dropping');
-      setTimeout(() => box.classList.remove('dropping'), 900);
-    }
-    setTimeout(() => { window.location.href = href; }, reduced.matches ? 0 : 650);
-  });
-
   // butai teaser: tiny pixel map of Kansai with blinking yose / theater pins
   const cv = $('kansai');
   const ctx = cv.getContext('2d');

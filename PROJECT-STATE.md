@@ -5,7 +5,7 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 ## Where things live
 
 - `index.html` and `style.css` lay out the neon name, slim intro, railway and street. The cinema, butai teaser, GitHub terminal and X billboard sit above the bottom street.
-- The email post box and [Ruslan’s LINE contact](https://line.me/ti/p/QEdnSrMvsf) flank Momotaro. The green pixel sign reads “LINEで話そう” in Japanese and “Chat on LINE” in English. It opens in a new tab.
+- The red post box links to [email](mailto:heckfynook@gmail.com). Its pixel plate reads “メール” in JA and “email” in EN. The green sign shows only the LINE mark and opens [Ruslan’s LINE contact](https://line.me/ti/p/QEdnSrMvsf) in a new tab.
 - `game.js` loads LOOPLINE in the railway strip and reads boke/tsukkomi lines from `lines.json`. Tap the strip or type `play` to start.
 - `widgets.js` reads `data.json`. The cinema uses three manually curated watches with local posters, localized titles and links. Letterboxd blocks watched-list automation. The older `latest.json` is outside this path.
 - [refresh-widgets](.github/workflows/refresh-widgets.yml) runs daily at 18:17 UTC (03:17 JST the next day), on manual dispatch or when its workflow changes on `main`. It runs `scripts/refresh-data.py` on `dev`, refreshes GitHub and preserves the film override and X. Without an override it tries Letterboxd diary RSS and Filmarks matching. Changed data and assets go to `dev`. The job requests Impeccable, falls back to the same checks if no run appears, then fast-forwards `main` after success.
@@ -23,6 +23,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 6** sized the cinema and X billboard to their content. At 1920 px the current portrait measures 203 × 360 px. The contacts share the pavement with the fight. Below 680 px the fight sits under both contacts. Chromium checks covered 390, 768, 1280, 1440 and 1920 px in both languages and themes.
 - **Task 6 follow-up** removed the minimum text width for side-by-side X posts. The gap and inner padding are each 12 px. With the ski post, the frame narrowed from 397.1 to 334.3 px at 1280 and from 468.4 to 380.5 px at 1920. The photo stayed the same size at both widths.
 - **Task 7** made the [20 site versions](RULES-AND-VALIDATION.md#versions) a required check on every change. Keep each original X post with its translation. Short portrait captions wrap so the same scenery fits in JA and EN. Narrow layouts keep the cat and lamp in the lane and omit the duplicate pair beside LINE. LOOPLINE uses localized station names, scores and feedback. Releasing a mouse outside the railway now ends the hold, as on touch.
+- **Task 8** removed the email form, letter animation and separate contact captions. Tab moves from the post box directly to LINE. Both links retain their glow and focus ring across all 20 site versions.
 
 ## Next steps
 

@@ -179,18 +179,10 @@ html[lang="en"] .intro { font-family:Consolas,"Courier New",monospace; letter-sp
 .office .caret { display:inline-block; margin-left:2px; animation:none; }
 
 
-/* post box */
-.post a { background:#2a1a22; border:3px solid #5a2a30; color:#ffe3dc; box-shadow:0 5px 0 #07060f; padding-left:58px; }
-.postbox { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:36px; height:52px; background:var(--post); border-radius:16px 16px 3px 3px; box-shadow:inset -5px 0 #a3221c, 0 3px 0 #07060f; }
-.postbox::before { content:"〒"; position:absolute; left:0; right:0; top:4px; text-align:center; color:#fff; font-size:14px; font-weight:900; line-height:1; }
-.postbox i { position:absolute; left:7px; right:7px; top:24px; height:4px; background:#3a0c0a; }
-.post .label { color:#ffb0a6; }
-
 /* hover / focus: signs light up */
 @media (hover:hover) {
   .cinema a:hover { background:transparent; }
   .office a:hover { border-color:#7dffcf; box-shadow:inset 0 0 26px #1fe0b088, 0 5px 0 #07060f, 0 0 20px #2bffbf66; }
-  .post a:hover { border-color:#ff8a7a; background:#3a2028; box-shadow:0 5px 0 #07060f, 0 0 20px #ff6a5a66; }
   .shop a:hover .value { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
 }
 .shop a:active { transform:translateY(2px); box-shadow:0 2px 0 #07060f; }
@@ -340,11 +332,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 @media (max-width:759px) {
   .shop.scaffold { margin-top:5px; }
   .shop.office { margin-top:-3px; }
-  .shop.post { margin-top:1px; }
 }
 @media (min-width:760px) {
   .shop.scaffold { margin-bottom:6px; }
-  .shop.post { margin-bottom:4px; }
   /* move the tracks up: less open sky between the rooftop building and the railway */
   .strip { height:clamp(124px, 17.5svh, 164px); }
   .roof { padding-bottom:clamp(10px, 2svh, 18px); }
@@ -392,20 +382,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .office a { align-items:stretch; text-align:left; }
 
 
-.post .postwidget { position:relative; height:100%; background:#2a1a22; border:3px solid #5a2a30; color:#ffe3dc; box-shadow:0 5px 0 #07060f; }
-.post .postlink { display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:0; padding:8px 10px 4px 56px; background:none; border:0; box-shadow:none; color:inherit; }
-.post .postbox { left:10px; top:22px; }
-.sayhi { position:relative; display:flex; gap:4px; padding:0 8px 8px 56px; }
-.sayhi input { min-width:0; flex:1; height:26px; padding:0 6px; font:12px/1 Consolas,"Courier New","BIZ UDGothic",monospace; color:#ffe3dc; background:#1a0f14; border:2px solid #5a2a30; }
-.sayhi input::placeholder { color:#c98d86; }
-.sayhi input:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
-.sayhi button { flex:0 0 auto; width:28px; height:26px; border:2px solid #5a2a30; background:#d8342b; color:#fff; cursor:pointer; font-size:12px; }
-.sayhi .letter { position:absolute; left:62px; top:2px; width:14px; height:10px; background:#f4f1e6; border:1px solid #8a8474; opacity:0; pointer-events:none; }
-.sayhi .letter::after { content:""; position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(135deg, transparent 45%, #c9bda0 46% 54%, transparent 55%), linear-gradient(225deg, transparent 45%, #c9bda0 46% 54%, transparent 55%); }
-.postwidget.dropping .letter { animation:drop 800ms steps(6) forwards; }
-@keyframes drop { 0% { opacity:1; transform:translate(0,0); } 70% { opacity:1; transform:translate(-46px,-6px); } 100% { opacity:0; transform:translate(-48px,8px) scale(.6); } }
-@media (prefers-reduced-motion:reduce) { .postwidget.dropping .letter { animation:none; } }
-
 @media (max-width:759px) {
   .poster { width:32px; height:48px; }
   .gh-repo:nth-child(3) { display:none; }
@@ -425,7 +401,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .shops { gap:8px; }
   .cinema a { padding-top:15px; padding-bottom:7px; min-height:0; }
   .poster { width:28px; height:42px; }
-  .shop > a, .shop > .site, .post .postwidget { min-height:0; }
+  .shop > a, .shop > .site { min-height:0; }
   .scaffold .site { padding-block:6px; }
   .kansai { width:84px; height:36px; margin-top:3px; }
   .shop.office a { padding:6px 8px; }
@@ -433,10 +409,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .gh-repo { flex-direction:row; justify-content:space-between; }
   .gh-name { font-size:11px; }
   .gh-meta { display:none; }
-  .post .postlink { padding:6px 8px 2px 52px; }
-  .post .postbox { top:18px; width:32px; height:44px; }
-  .sayhi { padding:0 6px 6px 52px; }
-  .sayhi input, .sayhi button { height:24px; }
   .ground { min-height:46px; }
 }
 @media (max-width:759px) and (max-height:860px) {
@@ -473,9 +445,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .scaffold .site { padding-block:4px; }
   .shop.office a { padding:4px 7px; }
   .gh-repo { line-height:1.25; }
-  .post .postlink { padding-top:4px; }
-  .sayhi { padding-bottom:4px; }
-  .sayhi input, .sayhi button { height:22px; }
   .ground { min-height:26px; }
   .road { height:20px; }
   .lamp, .vend { display:none; }
@@ -548,7 +517,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .street .shop { container:plot / inline-size; position:relative; display:grid;
   grid-template-columns:minmax(0,1fr); align-items:end; align-self:stretch;
   width:100%; min-width:0; margin:0; }
-.shop > a, .shop > .site, .post .postwidget { height:auto; min-height:0; }
+.shop > a, .shop > .site { height:auto; min-height:0; }
 .shop > :first-child { width:100%; min-width:0; }
 
 /* ---- film: mini theater ---- */
@@ -691,25 +660,17 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .legs i { width:8px; height:46px; background:#9aa0b4; box-shadow:2px 0 0 #5c6174; }
 .billboard a:hover .board, .billboard a:focus-visible .board { border-color:#fff; background:#1a2a5e; box-shadow:0 0 0 3px #8b93aa, 0 0 28px #8fa6ffaa; }
 
-/* ---- contact: full-size post box ---- */
-.post .postwidget { max-width:438px; justify-self:end; position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px; align-items:end; padding:8px 4px 6px; background:transparent; border:0; box-shadow:none; color:#ffe3dc; }
-.post .postlink, .post .postlink:hover { position:relative; display:block; padding:0; background:none; box-shadow:none; }
-.postbox { display:block; position:relative; left:auto; top:auto; transform:none; width:96px; height:148px; background:var(--post); border-radius:46px 46px 6px 6px;
+/* The painted plate names the link in the active language. */
+.post .postbox { justify-self:center; align-items:center; justify-content:space-evenly;
+  width:clamp(72px, 25cqw, 128px); aspect-ratio:2 / 3; padding:6px 0;
+  background:var(--post); border-radius:64px 64px 6px 6px; color:#fff;
   box-shadow:inset -10px 0 #a3221c, inset 8px 0 #ef5a4e, 4px 5px 0 #07060f; }
-.postbox::before { content:"〒"; top:16px; font-size:28px; }
-.postbox i { left:18px; right:18px; top:62px; height:8px; background:#3a0c0a; border-radius:2px; }
-.postbox b { position:absolute; left:22px; right:22px; bottom:16px; height:28px; background:#b32620; border:3px solid #7a1612; }
-.postmeta { position:absolute; left:calc(100% + 12px); top:20%; white-space:nowrap; }
-.post .label { color:#ffb0a6; font-size:14px; }
-.sayhi { position:relative; grid-column:2; display:block; padding:0; }
-.paper { display:flex; gap:6px; align-items:center; padding:10px 10px 12px; background:#f4f1e6; border:2px solid #c9bda0; box-shadow:3px 3px 0 #07060f66; transform:rotate(-1.5deg); }
-.sayhi input { height:36px; font-size:16px; color:#2a2430; background:#fffdf6; border:2px solid #c9bda0; }
-.sayhi input::placeholder { color:#6f6454; }
-.sayhi button { width:40px; height:36px; border:2px solid #8a221c; background:#d8342b; font-size:16px; }
-.sayhi .letter { left:18px; top:8px; width:22px; height:15px; }
-.postwidget.dropping .letter { animation:dropin 800ms steps(6) forwards; }
-@keyframes dropin { 0% { opacity:1; transform:translate(0,0) rotate(-8deg); } 65% { opacity:1; transform:translate(-78px,-46px) rotate(-18deg); } 100% { opacity:0; transform:translate(-92px,-28px) scale(.55); } }
-.post .postlink:hover .postbox, .post .postlink:focus-visible .postbox { filter:brightness(1.12); box-shadow:inset -10px 0 #a3221c, inset 8px 0 #ef5a4e, 4px 5px 0 #07060f, 0 0 18px #ff6a5a88; }
+.postbox span { font-size:clamp(22px, 7cqw, 32px); font-weight:900; line-height:1; }
+.postbox::after { content:""; order:1; width:60%; height:6%; background:#3a0c0a; border-radius:2px; }
+.postbox svg { order:2; width:58px; height:26px; padding:4px; color:#fff4d6;
+  background:#a3221c; border:2px solid #7a1612; pointer-events:none; }
+.post .postbox:hover, .post .postbox:focus-visible { filter:brightness(1.12);
+  box-shadow:inset -10px 0 #a3221c, inset 8px 0 #ef5a4e, 4px 5px 0 #07060f, 0 0 18px #ff6a5a88; }
 
 .shop a:active { transform:none; }
 .cinema a:focus-visible, .office a:focus-visible, .billboard a:focus-visible { outline:3px solid var(--focus); outline-offset:5px; }
@@ -744,7 +705,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .cinema .poster-sm { width:clamp(56px, 21cqw, 104px); }
 .facade { align-items:center; gap:clamp(10px, 3cqw, 22px); }
 .film-links { justify-content:center; }
-.cinema .label, .office .label, .scaffold .label, .post .label { font-size:clamp(.875rem, .7rem + 1cqw, 1.125rem); }
+.cinema .label, .office .label, .scaffold .label { font-size:clamp(.875rem, .7rem + 1cqw, 1.125rem); }
 
 .hoarding { z-index:2; }
 .scaffold .value { font-size:clamp(1.25rem, 1rem + 1.6cqw, 1.75rem); }
@@ -758,15 +719,6 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 @container plot (max-width:519px) {
   .apt { grid-template-columns:14px minmax(0,1fr) 14px; gap:5px; padding-inline:6px; }
   .gh-repo, .gh-repo:nth-child(3) { flex-direction:column; align-items:stretch; }
-}
-
-.post .postbox { position:relative; left:auto; top:auto; transform:none; width:clamp(74px, 25cqw, 128px);
-  height:auto; aspect-ratio: .65; border-radius:64px 64px 6px 6px; }
-.sayhi, .paper { min-width:0; }
-.paper { width:100%; }
-@container plot (min-width:520px) {
-  .sayhi input, .sayhi button { height:42px; font-size:18px; }
-  .sayhi button { width:46px; }
 }
 
 /* ---- loopline game, drawn directly into the railway scene ---- */
@@ -1038,43 +990,25 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .tale { max-width:252px; max-height:124px; }
 }
 @media (max-width:679px) {
-  .ground { grid-template-columns:1.2fr 1fr; padding-inline:12px; }
+  .ground { grid-template-columns:1fr 1fr; padding-inline:12px; }
   .tale { grid-column:1 / -1; grid-row:2; margin-inline:-12px; }
 }
-@container plot (max-width:279px) {
-  .post .postwidget { gap:10px 12px; }
-  .post .postbox { width:64px; }
-  .postbox::before { top:10px; font-size:22px; }
-  .postbox i { left:10px; right:10px; top:42px; height:6px; }
-  .postbox b { left:14px; right:14px; bottom:10px; height:22px; }
-  .postmeta { top:40%; }
-  .sayhi { grid-column:1 / -1; }
-  .paper { padding:6px; }
-  .postwidget.dropping .letter { animation-name:drop-up; }
-}
-@keyframes drop-up {
-  0% { opacity:1; transform:rotate(-8deg); }
-  65% { opacity:1; transform:translate(4px,-86px) rotate(-18deg); }
-  100% { opacity:0; transform:translate(4px,-78px) scale(.55); }
-}
-
 /* The green sign shares the X billboard's steel supports. */
-.line-sign { justify-self:center; width:min(100%, 244px); text-align:center; outline-offset:5px; }
-.line-face { display:block; background:#063c31; color:#fff; font-size:clamp(14px, 1.6vw, 18px);
-  font-weight:700; padding:8px; border:5px solid #b7fbd1;
+.line-sign { justify-self:center; width:min(100%, 244px); outline-offset:5px; container-type:inline-size; }
+.line-face { display:block; background:#063c31; padding:8px; border:5px solid #b7fbd1;
   box-shadow:0 0 0 3px #427363, 0 0 22px #06c75555; }
-.line-face svg { display:block; width:100%; height:84px; padding-block:21px;
-  background:#06c755; color:white; margin-bottom:8px; pointer-events:none;
+.line-face svg { display:block; width:100%; height:68px; padding-block:20px;
+  background:#06c755; color:white; pointer-events:none;
   box-shadow:inset 0 4px #47ea89, inset 0 -5px #029648; }
+@container (min-width:185px) {
+  .line-face svg { height:85px; padding-block:25px; }
+}
+@container (min-width:214px) {
+  .line-face svg { height:98px; padding-block:28px; }
+}
 .line-sign .legs { pointer-events:none; }
 .line-sign:hover .line-face, .line-sign:focus-visible .line-face {
   border-color:#fff; box-shadow:0 0 0 3px #427363, 0 0 28px #06c755aa; }
-@media (max-width:1079px) {
-  .line-face svg { height:68px; padding-block:20px; }
-}
-@media (max-width:379px) {
-  .line-face svg { height:61px; }
-}
 
 /* The measured scenery is independent of the row's intrinsic size. */
 .props { position:absolute; inset:0; overflow:clip; pointer-events:none; contain:strict; }

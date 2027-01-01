@@ -33,3 +33,4 @@
 - 2027-01-01 Task 6 tightened the cinema and X billboard, placed email and LINE beside Momotaro and passed the five-width Chromium checks and both Impeccable checks on dev.
 - 2027-01-01 Task 6 follow-up tightened the X frame around the text and photo, preserving the 203 × 360 px portrait at 1920 and leaving the extra space for measured scenery.
 - 2027-01-02 Task 7 made the 20-version check mandatory, aligned JA and EN content and LOOPLINE controls, restored missing scenery and checked both themes at all five widths in Chromium.
+- 2027-01-02 Task 8 replaced the email form with a linked post box, removed the LINE caption and verified both contact links across all 20 versions in Chromium.

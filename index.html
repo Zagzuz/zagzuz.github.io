@@ -144,31 +144,27 @@
       </div>
       <div class="ground">
         <div class="shop post">
-          <div class="postwidget">
-            <a class="postlink" href="mailto:heckfynook@gmail.com">
-              <span class="postbox" aria-hidden="true"><i></i><b></b></span>
-              <span class="postmeta">
-                <span class="label"><span class="ja">連絡</span><span class="en">Contact</span></span>
-              </span>
-            </a>
-            <form class="sayhi" id="sayhi" action="mailto:heckfynook@gmail.com" method="get">
-              <span class="paper">
-                <input id="sayhi-text" name="body" type="text" maxlength="280" autocomplete="off" aria-label="メール本文" placeholder="ひとこと">
-                <button type="submit" aria-label="メールを送る"><span aria-hidden="true">&#9656;</span></button>
-              </span>
-              <span class="letter" aria-hidden="true"></span>
-            </form>
-          </div>
+          <a class="postbox" href="mailto:heckfynook@gmail.com">
+            <span aria-hidden="true">〒</span>
+            <svg class="ja" role="img" aria-label="メール" viewBox="0 0 23 7" shape-rendering="crispEdges" fill="currentColor">
+              <path d="M5 0h1v2H5v2h1v1h1v1H5V5H4V4H3v1H2v1H1v1H0V5h1V4h1V3H1V2h2v1h1V2h1z
+                       M8 3h7v1H8z M17 1h1v4h-1v2h-1V5h1z M19 0h1v5h1V4h1V3h1v2h-1v1h-1v1h-2z"/>
+            </svg>
+            <svg class="en" role="img" aria-label="email" viewBox="0 0 23 7" shape-rendering="crispEdges" fill="currentColor">
+              <path fill-rule="evenodd" d="M0 2h4v3H1v1h3v1H0z M1 3v1h2V3z
+                       M5 2h5v5H9V3H8v4H7V3H6v4H5z M11 2h4v5h-4V4h3V3h-3z M12 5v1h2V5z
+                       M16 0h1v1h-1z M16 2h1v5h-1z M19 0h2v6h2v1h-4V6h1V1h-1z"/>
+            </svg>
+          </a>
         </div>
         <canvas class="tale" id="tale" width="126" height="62" aria-hidden="true"></canvas>
-        <a class="line-sign" href="https://line.me/ti/p/QEdnSrMvsf" target="_blank" rel="noopener me">
+        <a class="line-sign" aria-label="LINE" href="https://line.me/ti/p/QEdnSrMvsf" target="_blank" rel="noopener me">
           <span class="line-face">
             <svg viewBox="0 0 27 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
               <path d="M0 0h2v5h3v2H0z M7 0h4v1h-1v5h1v1H7V6h1V1H7z
                        M13 0h2v1h1v1h1v1h1V0h2v7h-2V6h-1V5h-1V4h-1v3h-2z
                        M22 0h5v1h-3v2h2v1h-2v2h3v1h-5z"/>
             </svg>
-            <span class="ja">LINEで話そう</span><span class="en">Chat on LINE</span>
           </span>
           <span class="legs" aria-hidden="true"><i></i><i></i></span>
         </a>
@@ -190,10 +186,6 @@
       document.title = (english ? 'Ruslan Karabalin' : 'カラバリン・ルスラン') + ' — ~/osaka';
       document.querySelector('.rail').setAttribute('aria-label', english ? 'Railway' : '線路');
       document.querySelector('.street').setAttribute('aria-label', english ? 'Links' : 'リンク');
-      const message = document.getElementById('sayhi-text');
-      message.placeholder = english ? 'say hi' : 'ひとこと';
-      message.setAttribute('aria-label', english ? 'Email body' : 'メール本文');
-      document.querySelector('.sayhi button').setAttribute('aria-label', english ? 'Send email' : 'メールを送る');
     };
   </script>
   <script>
