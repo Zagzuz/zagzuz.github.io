@@ -1075,6 +1075,7 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   font:inherit; font-weight:700; padding:4px 10px; min-height:30px;
 }
 .loop-map-button:hover, .map-picker button:hover { color:var(--focus); border-color:var(--focus); }
+.map-picker button:disabled { border-color:#73798c; color:#9a9eac; cursor:not-allowed; }
 .loop-board, .map-view { -webkit-tap-highlight-color:transparent; }
 #route-map {
   width:min(92vw,1100px); height:85dvh;

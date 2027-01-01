@@ -84,6 +84,14 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - The [validation commands](RULES-AND-VALIDATION.md#validate-site-changes) check translation pairs and 40 Chromium cases, including the results map, reached stations and grey rails. The Impeccable workflow and widget refresh fallback require these checks. Keep new feature assertions in the same matrix.
 - Baseline and final captures are in `personal-site-options/screens/task21/`. All 16 final pairs matched pixel for pixel with reduced motion and local X media.
 
+## Task 23 · Per-run LOOPLINE routes
+
+- The Task 14 walk now supplies the idle preview, station names and most of the track shapes. Five extra links in `route.json` complete the 154-link MLIT network. The generator keys stations by their unchanged Japanese names and carries the matching English names. Keep future landmarks keyed by station identity.
+- `route-worker.js` builds the graph once. Every start requests a new seed and waits for a fresh route before spawning any plates. Consecutive runs use different origins. Reproduce a run with `generateRoute(buildNetwork(data), seed)` in `route-generator.js`, using the parsed route JSON and `OsakaGame.snapshot().routeSeed` from play or results.
+- The header retains each run’s original start → finish and one-way length. The numerator counts distinct stations reached out of 149. Lap 1 goes outbound through the finish. The following plate begins 2本目 / Lap 2 in reverse on the same route, skipping the turning station. Each later bounce increments the lap. Counts and distance accumulate across laps.
+- Unused links remain grey even after the outbound trip. Only reached stations appear in the picker and city labels, including the origin at zero. The header still names the finish. Each arrow dims and disables at its own limit, including during a hold.
+- Seeds 0–199 covered all 149 stations, with 19–58 revisits and a median of 33. Run `node --test scripts/test-route-*.mjs` and the browser tests above. See `personal-site-options/screens/task23/` for both seeded runs across all 20 versions.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

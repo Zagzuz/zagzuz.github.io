@@ -1,10 +1,32 @@
 # LOOPLINE route
 
-`route.json` is the only runtime asset. It is a static open walk from
+`route.json` stores the network compactly. Its reference walk runs from
 西明石 (Nishi-Akashi) to 平城山 (Narayama) via Kobe, Osaka and Kyoto.
 It visits 149 of 149 stations in 168 steps, with 19 revisits and about
 320.1 km of mapped travel. A walk can change trains or reverse at a
 station. It makes no claim about timetables or through service.
+
+## Browser runs
+
+The reference walk supplies the idle preview and 149 distinct rail links.
+The five additional shapes in `links` complete the 154-link graph. Each
+shape joins stations `a` and `b` by Japanese name and includes both endpoints.
+The worker computes minimum-hop paths once by breadth-first search. For
+each seed it tries eight nearest-neighbor orders with randomized ties
+and a fixed random origin. Open 2-opt removes hops, then the shortest
+candidate expands to individual rail segments. This heuristic prioritizes
+coverage and revisit count. The map draws unused links separately in grey.
+
+Read `OsakaGame.snapshot().routeSeed` during play or on the results screen.
+To replay the generated steps with Node 22 from the repository root, replace
+the example seed in this command.
+
+```powershell
+node -e 'const {buildNetwork,generateRoute}=require("./route-generator.js"); console.log(generateRoute(buildNetwork(require("./route.json")),2).steps)'
+```
+
+Run `node --test scripts/test-route-*.mjs` to audit seeds 0 through 199,
+including rail shapes, distances, repeated stations and lap boundaries.
 
 ## Data and credit
 
@@ -87,7 +109,7 @@ The best order expands back to individual rail hops. This is a heuristic
 without an optimality guarantee. Length sums the per-leg rounded great-circle
 distances along the emitted geometry, including repeated sections.
 
-## Phase B
+## Walk format
 
 - Use one zero-based step counter for the plates, board, count and map.
   `steps[i]` contains `index`, `ja`, `en`, `line`, `coordinates`, `revisit` and

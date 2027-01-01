@@ -30,6 +30,24 @@ test('grey rails end at the first turn and never reappear on later laps',()=>{
  }
 });
 
+test('zero, first, intermediate and latest selections disable only blocked arrows',()=>{
+ for(const count of [0,1,4]){
+  const stops=reachedStops(route,count);
+  let disabled;
+  const picker=stationPicker(stops,(_,i,{first,last})=>{disabled=[first,last];});
+  picker.select(0);
+  assert.deepEqual(disabled,[true,count<=1]);
+  picker.key({key:'End',preventDefault(){}});
+  assert.deepEqual(disabled,[count<=1,true]);
+  if(count>1){
+   picker.step(-1);
+   assert.deepEqual(disabled,[false,false]);
+   picker.point(stops[0].x,stops[0].y);
+   assert.deepEqual(disabled,[true,false]);
+  }
+ }
+});
+
 test('all outbound prefixes, return and later laps constrain every input',()=>{
  const {progress}=prepareRoute(route);
  const all=reachedStops(route,route.steps.length);

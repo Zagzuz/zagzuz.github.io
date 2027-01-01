@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const route=require('../route.json');
+const {buildNetwork,generateRoute}=require('../route-generator.js');
 
 // Jump just before each edge. Keep the browser clock, quiz and collisions live.
 function jumpAtEdge(){
@@ -36,6 +36,7 @@ function jumpAtEdge(){
   await page.waitForFunction(()=>document.getElementById('strip').getBoundingClientRect().bottom<=0);
   await page.waitForTimeout(100);
   const away=await read();
+  const route=generateRoute(buildNetwork(require('../route.json')),away.run.routeSeed);
   assert(away.run.event&&away.run.collected>0);
   assert.equal(away.run.station,route.steps[away.run.stationCount-1].ja);
   await page.keyboard.press('1');

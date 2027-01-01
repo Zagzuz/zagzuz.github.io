@@ -3,7 +3,9 @@ const {chromium} = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const data = require('../data.json');
-const route = require('../route.json');
+const source = require('../route.json');
+const {buildNetwork, generateRoute} = require('../route-generator.js');
+const network = buildNetwork(source);
 const messages = require('../i18n.js');
 
 // Like test-game-route, drive real physics in the test browser only.
@@ -123,6 +125,8 @@ async function railway(page, lang, dark) {
   const run = await page.evaluate(() => window.advance());
   assert.equal(run.stationCount, 4);
   assert.equal(run.state, 'over');
+  assert.ok(Number.isInteger(run.routeSeed));
+  const route = generateRoute(network, run.routeSeed);
   assert.equal(run.station, route.steps[3][lang]);
   const button = page.locator('.loop-map-button');
   assert.equal(await button.innerText(), messages.map[lang]);
@@ -132,13 +136,28 @@ async function railway(page, lang, dark) {
   assert.ok(await dialog.isVisible());
   assert.equal(await slider.getAttribute('aria-valuemax'), '4');
   const reached = route.steps.slice(0, run.stationCount);
-  const cities = reached.filter(s => Object.hasOwn(route.cities, s.en)).map(s => s[lang]);
+  const cities = Object.keys(route.cities).map(city => reached.find(s => s.en === city)?.[lang]).filter(Boolean);
+  assert.equal(await dialog.locator('.map-trip span').first().textContent(),
+    route.steps[0][lang] + ' → ' + route.steps.at(-1)[lang]);
+  assert.ok((await dialog.locator('.map-progress span').nth(1).innerText())
+    .endsWith(' / ' + Math.round(route.stats.lengthMeters / 1000) + ' km'));
   assert.deepEqual(await dialog.locator('.map-cities span').allTextContents(), cities);
   // The trip header always names the destination. Inspect only the fogged view and picker.
   assert.equal((await dialog.locator('.map-view').innerText()).trim(), cities.join('\n'));
   const arrows = dialog.locator('.map-picker button');
   for (const [direction, index] of [[1,3],[0,2],[0,1],[0,0],[0,0],[1,1]]) {
-    await arrows.nth(direction).click();
+    // Playwright waits indefinitely for disabled buttons to become enabled.
+    if (await arrows.nth(direction).isDisabled()) await arrows.nth(direction).evaluate(b => b.click());
+    else await arrows.nth(direction).click();
+    const controls = await arrows.evaluateAll(buttons => buttons.map(b => {
+      const style = getComputedStyle(b);
+      return [b.disabled, style.cursor, style.borderColor];
+    }));
+    for (const [i, [disabled, cursor, border]] of controls.entries()) {
+      assert.equal(disabled, index === (i ? reached.length - 1 : 0));
+      assert.equal(cursor, disabled ? 'not-allowed' : 'pointer');
+      assert.equal(border === 'rgb(115, 121, 140)', disabled);
+    }
     assert.equal(await slider.getAttribute('aria-valuenow'), String(index + 1));
     assert.ok((await slider.getAttribute('aria-valuetext')).startsWith(reached[index][lang]));
     assert.equal((await dialog.locator('output').innerText()).split(' ★')[0], reached[index][lang]);
@@ -157,8 +176,18 @@ async function railway(page, lang, dark) {
   assert.ok(rails.future > rails.traveled && rails.traveled > 0, JSON.stringify(rails));
   await dialog.locator('.loop-board-close').click();
   assert.ok(!await dialog.isVisible());
+  await button.click();
+  assert.equal(await slider.getAttribute('aria-valuenow'), '4');
+  assert.ok(await arrows.last().isDisabled() && await arrows.first().isEnabled());
+  await dialog.locator('.loop-board-close').click();
   await page.locator('.loop-board .loop-board-close').click();
   assert.equal(await strip.getAttribute('data-state'), 'idle');
+  await strip.click();
+  await page.waitForFunction(() => OsakaGame.snapshot().state === 'running');
+  const retry = await page.evaluate(() => OsakaGame.snapshot());
+  assert.notEqual(retry.routeSeed, run.routeSeed);
+  assert.notEqual(retry.station, route.steps[0][lang]);
+  assert.equal(retry.station, generateRoute(network, retry.routeSeed).steps[0][lang]);
 }
 
 async function version(browser, width, lang, colorScheme, season) {

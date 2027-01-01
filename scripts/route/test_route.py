@@ -96,10 +96,19 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(position, next(s["coordinates"] for s in steps if s["en"] == name))
 
         meters = 0
+        links = set()
         for a, b in pairwise(steps):
+            links.add(frozenset((a["ja"], b["ja"])))
             self.assertIn((a["ja"], b["ja"], b["line"]), services)
             self.assertLess(a["point"], b["point"])
             meters += length(points[a["point"]:b["point"] + 1])
+        for edge in data["links"]:
+            a, b = edge["a"], edge["b"]
+            self.assertIn((a, b, edge["line"]), services)
+            self.assertNotIn(frozenset((a, b)), links)
+            links.add(frozenset((a, b)))
+        self.assertEqual(links, {frozenset((a, b)) for a, b, _ in services})
+        self.assertEqual(len(links), 154)
         self.assertEqual(data["stats"], dict(covered=len(seen), total=len(expected),
                                              revisits=len(steps) - len(seen), lengthMeters=meters))
         self.assertLessEqual(data["stats"]["revisits"], 19)
@@ -122,6 +131,10 @@ class SourceTests(unittest.TestCase):
 
         raw = OUTPUT.read_bytes()
         data = json.loads(raw)
+        for link in data["links"]:
+            edge = graph[link["a"]][link["b"]]
+            self.assertEqual(edge.line, link["line"])
+            self.assertEqual(tuple(map(tuple, link["points"])), edge.points)
         points = data["geometry"]["coordinates"]
         for a, b in pairwise(data["steps"]):
             edge = graph[a["ja"]][b["ja"]]

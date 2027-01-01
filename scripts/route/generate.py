@@ -113,7 +113,13 @@ def render(graph, names, centers, walk):
         seen.add(station)
     if seen != graph.keys():
         raise ValueError("Incomplete walk")
+    # Reuse the reference walk's shapes. Ship only missing undirected links.
+    used = {frozenset(pair) for pair in pairwise(walk)}
+    links = [dict(a=a, b=b, line=track.line, points=track.points)
+             for a in sorted(graph) for b, track in sorted(graph[a].items())
+             if a < b and frozenset((a, b)) not in used]
     return dict(version=1, closed=False, continuation="reverse", credit=CREDIT, steps=steps,
+                links=links,
                 geometry=dict(type="LineString", coordinates=geometry),
                 cities={names[k]: centers[k] for k in ("大阪", "京都", "神戸")},
                 stats=dict(covered=len(seen), total=len(graph), revisits=len(walk) - len(seen),

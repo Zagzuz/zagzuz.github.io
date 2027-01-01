@@ -49,3 +49,4 @@
 - 2027-01-02 Task 19 enlarged the LOOPLINE map, added hold-to-repeat and limited the route and picker to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes and with reduced motion.
 - 2027-01-02 Task 20 restored the full LOOPLINE network in grey beyond the traveled line and kept labels and browsing limited to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes.
 - 2027-01-02 Task 21 centralized JA and EN interface text and added required translation and Chromium parity checks across 40 cases. All 16 final screenshot pairs matched.
+- 2027-01-02 Task 23 added seeded per-run LOOPLINE routes and disabled picker arrows at each limit. All 200 seeds reached 149 stations and both screenshot seeds passed across 20 versions.

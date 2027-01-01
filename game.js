@@ -1,11 +1,37 @@
 import {prepareRoute,showRouteMap} from './route-map.js';
 
-export function init(route){
+export function init(source){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
 
 const chars = ['tanuki','rabbit','frog','momo'].map(id=>({id}));
-// Only the lookup turns around. The run counts every plate reached, including misses.
-const journey=prepareRoute(route);
+// Keep the idle strip's original station signs. Each run replaces them atomically.
+const preview=prepareRoute(source);
+let route=null,journey=preview,starting=false;
+// Warm the graph off the main thread. A missing asset or unavailable worker
+// keeps the existing numbered-plate fallback playable.
+let worker,resolveRoute;
+function routeFailed(){
+ worker?.terminate();
+ worker=null;
+ resolveRoute?.(null);
+}
+if(preview){
+ try{
+  worker=new Worker(new URL('./route-worker.js',import.meta.url),{type:'module'});
+  worker.onerror=routeFailed;
+  worker.onmessageerror=routeFailed;
+  worker.onmessage=({data})=>resolveRoute(data);
+  worker.postMessage({source});
+ }catch{routeFailed();}
+}
+function nextRoute(){
+ if(!worker)return null;
+ const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+ return new Promise(resolve=>{
+  resolveRoute=resolve;
+  worker.postMessage({seed,previous:route?.steps[0].ja});
+ });
+}
 function stationAt(ordinal){
  if(journey)return journey.stationAt(ordinal);
  const number='#'+(ordinal+1);
@@ -285,9 +311,20 @@ function resize(){
 }
 
 function setState(s){state=s;strip.dataset.state=s;rail.dataset.state=s;}
-function start(){
+async function start(){
+ if(starting)return;
+ starting=true;
  if(state!=='idle')ch=pick(chars);
- syncScene();resetWorld();setState('running');
+ board.hidden=true;
+ board.replaceChildren();
+ setState('idle');
+ journey=null;
+ plates=[];
+ draw();hudText();
+ route=await nextRoute();
+ journey=prepareRoute(route);
+ starting=false;
+ syncScene();resetWorld();setState(document.hidden?'paused':'running');
  topSpeed=speed;
  startFx=reduced.matches?0:1.3;
  kick();
@@ -595,6 +632,7 @@ function finish(){
 function dismissBoard(){
  if(state!=='over')return;
  const keep=ch;
+ journey=preview;
  resetWorld();
  ch=keep;
  setState('idle');
@@ -955,6 +993,7 @@ function drawStartLights(phase){
  }
 }
 function drawPlates(sx,sy){
+ if(starting)return;
  ctx.save();
  ctx.font='700 '+Math.max(6.5,11/S)+'px "BIZ UDGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -1206,7 +1245,7 @@ window.OsakaGame={
  play(){if(mapDialog.open)return;if(state==='idle'||state==='over')start();else if(state==='paused')action();},
   dismiss(){if(mapDialog.open)mapDialog.close();else dismissBoard();},
   snapshot:()=>({
-  mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
+  mode:'loopline',state,routeSeed:state==='idle'?null:route?.seed,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
   y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
   stationCount,station:stationName(currentStation()),collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),bodyW:bodyW(),
   trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(({station,...p})=>({...p,name:stationName(station)})),

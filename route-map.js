@@ -112,23 +112,27 @@ export function drawMap(canvas,route,run,stops,night){
  const pixel=({x,y})=>({x:Math.round(x*sx),y:Math.round(y*sy)});
  landscape(ctx,night,sx,sy);
  stops=stops.map(s=>({...s,...pixel(s)}));
- const track=route.geometry.coordinates.map(p=>pixel(project(p)));
+ const projectLine=points=>points.map(p=>pixel(project(p)));
+ const track=projectLine(route.geometry.coordinates);
+ const unused=(route.unused||[]).map(projectLine);
  const dot=(p,r,color)=>{ctx.fillStyle=color;ctx.fillRect(p.x-r,p.y-r,2*r+1,2*r+1);};
- function trace(from,to,r,color){
-  let a=track[from];
+ function trace(from,to,r,color,line=track){
+  let a=line[from];
   dot(a,r,color);
   for(let i=from;i!==to;){
    i+=Math.sign(to-from);
-   const b=track[i],dx=b.x-a.x,dy=b.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+   const b=line[i],dx=b.x-a.x,dy=b.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy));
    for(let j=1;j<=n;j++)dot({x:Math.round(a.x+dx*j/n),y:Math.round(a.y+dy*j/n)},r,color);
    a=b;
   }
  }
  const end=track.length-1,reached=stops.at(-1).point;
  // Paint traveled track last where a later leg retraces the same rails.
- const ink='#100d2d';
+ const ink='#100d2d',grey=night?'#92939e':'#b5b5bd';
  trace(0,end,2,ink);
- if(reached<end)trace(reached,end,1,night?'#92939e':'#b5b5bd');
+ for(const line of unused)trace(0,line.length-1,2,ink,line);
+ for(const line of unused)trace(0,line.length-1,1,grey,line);
+ if(reached<end)trace(reached,end,1,grey);
  if(reached){
   if(stationCount>route.steps.length)trace(0,end,1,'#4098ac');
   trace(reverse?end:0,current.point,1,'#72faff');
@@ -152,7 +156,7 @@ export function stationPicker(stops,display){
  let index=0;
  function select(i){
   index=Math.max(0,Math.min(i,end));
-  display(stops[index],index);
+  display(stops[index],index,{first:index===0,last:index===end});
  }
  function step(direction){
   const limit=direction<0?0:end;
@@ -223,7 +227,6 @@ export function showRouteMap(dialog,button,route,run){
  const [source,license]=dialog.querySelectorAll('a');
  const name=dialog.querySelector('output');
  const stops=reachedStops(route,stationCount);
- prev.disabled=next.disabled=stops.length===1;
  dialog.querySelector('h2').textContent=button.textContent;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
  trip.textContent=stops[0][lang]+' → '+route.steps.at(-1)[lang];
@@ -253,7 +256,9 @@ export function showRouteMap(dialog,button,route,run){
  const paint=()=>{if(dialog.open)drawMap(canvas,route,run,stops,scheme.matches);};
  scheme.addEventListener('change',paint);
  const resize=new ResizeObserver(paint);
- const picker=stationPicker(stops,(station,index)=>{
+ const picker=stationPicker(stops,(station,index,{first,last})=>{
+  prev.disabled=first;
+  next.disabled=last;
   const n=pickups.get(station.ja)||0;
   cities.style.setProperty('--x',station.x/344*100+'%');
   cities.style.setProperty('--y',station.y/256*100+'%');
@@ -282,6 +287,7 @@ export function showRouteMap(dialog,button,route,run){
   unbind();
   resize.disconnect();
   cities.replaceChildren();
+  trip.textContent='';
   name.textContent='';
   canvas.onkeydown=canvas.onclick=canvas.onpointermove=null;
   for(const attr of ['aria-valuetext','aria-valuenow','aria-valuemax'])canvas.removeAttribute(attr);
