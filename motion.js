@@ -5,6 +5,21 @@ function winterScene() {
   if (season !== 'winter' && (season === 'off' || (month >= 2 && month < 11))) return;
 
   document.documentElement.classList.add('winter');
+  // Translate one snow.svg tile per cycle. Hold both axes on whole CSS
+  // pixels, keeping the 24px sideways drift and the existing CSS clock.
+  const height = 224;
+  const frames = Array.from({length: height + 1}, (_, y) => {
+    const x = Math.round(24 * Math.min(y, height - y) / (height / 2));
+    return `${100 * y / height}% { transform:translate(${x}px,${y}px) }`;
+  });
+  const style = document.createElement('style');
+  style.media = '(prefers-reduced-motion: no-preference)';
+  style.textContent = `
+    @keyframes streetSnow { ${frames.join('\n')} }
+    .street .snow::before { animation-name:streetSnow; animation-timing-function:steps(1,end); }
+  `;
+  document.head.append(style);
+
   const visibility = new IntersectionObserver(entries => {
     for (const entry of entries) entry.target.classList.toggle('snow-paused', !entry.isIntersecting);
   });
