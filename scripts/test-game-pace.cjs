@@ -4,13 +4,14 @@ const fs=require('node:fs');
 const {chromium}=require('playwright-core');
 const {multiplier,pace}=require('../pace.js');
 for(const t of [0,10,30,60,90,120,150,180]){
- assert.equal(multiplier(t),Math.max(1,t/15));
+ assert.equal(multiplier(t,0,0,{...pace,cap:Infinity}),Math.max(1,t/15));
+ assert.equal(multiplier(t),Math.min(4,Math.max(1,t/15)));
 }
 for(let i=1;i<=20000;i++){
  const v=multiplier(i/100),prev=multiplier((i-1)/100);
  assert.ok(v>=prev&&v-prev<.001);
 }
-for(const t of [10,30,60])assert.ok(Math.abs(multiplier(t+.001)+multiplier(t-.001)-2*multiplier(t))<1e-7);
+for(const t of [10,30,58,60])assert.ok(Math.abs(multiplier(t+.001)+multiplier(t-.001)-2*multiplier(t))<1e-7);
 const steps={...pace,basis:'stations'};
 assert.equal(multiplier(10,12,1,steps),1);
 assert.ok(multiplier(31,18,.4,steps)>multiplier(31,17,1,steps));
