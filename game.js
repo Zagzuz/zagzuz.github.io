@@ -854,17 +854,23 @@ function drawStartLights(phase){
   if(passing)drawHeadlight(3.2,hy,fade*0.85,t,flick);
  }
 }
-function drawPlate(p){
+function drawPlates(sx,sy){
+ ctx.save();
  ctx.font='700 '+Math.max(6.5,11/S)+'px "BIZ UDGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  ctx.textAlign='center';ctx.textBaseline='middle';
- const name=stationName(p.station);
- const tw=ctx.measureText(name).width;
- const w=tw+7,h=Math.max(10,16/S);
- const cy=roof()-16*u-p.lift;
- rect(p.x-w/2-.7,cy-h/2-.7,w+1.4,h+1.4,'#211c32');
- rect(p.x-w/2,cy-h/2,w,h,'#f4f1e6');
- rect(p.x-w/2,cy-h/2,w,1.6,'#e87532');
- ctx.fillStyle='#1d1a33';ctx.fillText(name,p.x,cy+.8);
+ const h=Math.max(10,16/S);
+ for(const p of plates){
+  // Snap only the scrolling origin in backing pixels. Keep physics and local metrics fractional.
+  const x=p.x*sx;
+  ctx.setTransform(sx,0,0,sy,state==='running'?Math.round(x):x,(roof()-16*u-p.lift)*sy);
+  const name=stationName(p.station);
+  const w=ctx.measureText(name).width+7;
+  rect(-w/2-.7,-h/2-.7,w+1.4,h+1.4,'#211c32');
+  rect(-w/2,-h/2,w,h,'#f4f1e6');
+  rect(-w/2,-h/2,w,1.6,'#e87532');
+  ctx.fillStyle='#1d1a33';ctx.fillText(name,0,.8);
+ }
+ ctx.restore();
 }
 
 const streaks=Array.from({length:18},(_,i)=>({x:hash(i,3),y:hash(i,7),len:.4+hash(i,11)}));
@@ -893,12 +899,12 @@ function draw(){
  for(const t of trains)drawTrain(t);
  const lights=lightPhase();
  if(lights){drawStartShadows(lights);drawStartLights(lights);}
- for(const p of plates)drawPlate(p);
  for(const p of particles){
   ctx.globalAlpha=clamp(p.life/p.max,0,1);
   rect(p.x,p.y,p.size,p.size,p.c);
  }
  ctx.globalAlpha=1;
+ drawPlates(sx,sy);
 
  const rm=reduced.matches;
  let variant=0,opts={};
