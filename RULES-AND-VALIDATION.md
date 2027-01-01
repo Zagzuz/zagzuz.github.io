@@ -5,6 +5,7 @@
 - Site languages — Japanese (JA) and English (EN).
 - Site widths — phone 390, tablet 768, desktop 1280, 1440 and 1920 CSS px.
 - Site themes — light (dusk) and dark (night).
+- Site seasons — force both `?season=winter` and `?season=off` for each of the 20 versions.
 - Future meishi — front and back.
 
 Land every change in all versions in the same task. A missing version fails the check. Keep content, features, links and interactions equivalent. Layouts can stack, artwork can scale and decorative props can thin out where space is tight. Include both meishi sides once they exist.
@@ -28,9 +29,15 @@ For UI work follow the shared `deslop-ui` skill at `/home/box/agent-data/workflo
 - Scale pixel art by whole numbers for crisp edges. Give decorations `pointer-events: none` and keep them out of keyboard navigation. Respect `prefers-reduced-motion` with a still scene for decorative loops.
 - [.impeccable/config.json](.impeccable/config.json) allows intentional neon and sky glow, pixel shadows, stripes and grids, post-box shading and the terminal caret. Inline comments in `index.html` explain two contrast readings and the edge-to-edge canvas. Recheck the reasons when changing those elements.
 
+## Shared features and translations
+
+Build each feature once. Use responsive CSS for layout, system colors for dusk and night and the winter flag for seasonal art. Put each interface string in a named `{ja, en}` pair in `i18n.js`. For static text, use a single `span.ja` template with `data-copy` on its text fields. Keep the Japanese fallback in sync. The script creates the English variant before the sign animation starts. In scripts use `i18n.tr(key)`. Keep film and post content, dialogue and station names with their bilingual JSON records.
+
+Add a visibility and behavior assertion for each new feature to `scripts/test-parity.cjs`. Document intentional differences in the assertion. The map may name the destination in its header while the picker and city labels reveal only reached stations.
+
 ## Validate site changes
 
-1. From the repo root run `python -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/` in Playwright Chromium. Use fresh contexts for every width and `colorScheme` in [Versions](#versions). Check default JA, click `#language` for EN and verify the switch back. Record all 20 combinations in a feature matrix.
+1. Run `node scripts/test-i18n.cjs` from the root. With Chrome installed and `playwright-core@1.66.1` available to Node 22, serve the root with `python -m http.server 8000 --bind 127.0.0.1` and run `node scripts/test-parity.cjs` in another terminal. Both tests must pass. The latter prints the 40-case matrix using fresh contexts, language round trips and both seasons. The Impeccable workflow runs both tests on pushes including dev and main.
 2. Wait for widget data, images and fonts. Check the visible name, localized text, links and unlinked butai. Verify `document.documentElement.scrollWidth <= innerWidth`, inspect for overlaps and confirm decorations leave links and game controls clickable. Check the console for errors and ResizeObserver loops.
 3. Hover and keyboard-focus each poster, then emulate touch and hold for 450 ms. Verify localized title/year, accessible names, ordinary tap navigation and the destination host. Smoke-test LOOPLINE. Repeat motion checks with `reducedMotion: 'reduce'` and verify a still Momotaro standoff. For animation changes check off-screen and hidden-tab pauses and the loop boundary.
 4. For adaptive layout changes exercise short and long text-only posts, a landscape photo and the current portrait using local fixtures. Keep fixtures out of commits.

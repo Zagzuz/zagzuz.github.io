@@ -78,6 +78,12 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - At zero or one pass the map shows the origin marker, both arrows are disabled and the track is all grey. Only reached stations have hit targets and picker labels. The finish remains in the trip header.
 - The Task 19 tests now check track colors and arrow availability. See `personal-site-options/screens/task20/matrix.csv` for all 20 Chromium versions at 0, 25 and 205 passes.
 
+## Task 21 · Shared site versions
+
+- `i18n.js` supplies JA and EN interface text and generates the paired spans before the sign animation. Widgets, LOOPLINE and the map share the language lookup. Breakpoints already share the feature markup. The pavement and road form the existing footer.
+- The [validation commands](RULES-AND-VALIDATION.md#validate-site-changes) check translation pairs and 40 Chromium cases, including the results map, reached stations and grey rails. The Impeccable workflow and widget refresh fallback require these checks. Keep new feature assertions in the same matrix.
+- Baseline and final captures are in `personal-site-options/screens/task21/`. All 16 final pairs matched pixel for pixel with reduced motion and local X media.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

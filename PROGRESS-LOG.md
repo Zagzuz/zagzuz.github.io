@@ -48,3 +48,4 @@
 - 2027-01-02 Task 18 fix 1 kept whole-pixel snow and reduced headed Chrome winter mid-page gaps over 50 ms from 18 to zero across both widths, languages and palettes.
 - 2027-01-02 Task 19 enlarged the LOOPLINE map, added hold-to-repeat and limited the route and picker to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes and with reduced motion.
 - 2027-01-02 Task 20 restored the full LOOPLINE network in grey beyond the traveled line and kept labels and browsing limited to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes.
+- 2027-01-02 Task 21 centralized JA and EN interface text and added required translation and Chromium parity checks across 40 cases. All 16 final screenshot pairs matched.
