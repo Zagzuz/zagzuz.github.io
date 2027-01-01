@@ -168,8 +168,14 @@ function resetWorld(){
  deck=shuffle(lines.slice());
  nextBoke=rand(15,25);
 }
-function supportAt(c,tPad=.6*u){
- for(const t of trains)if(c>=t.x-tPad&&c<=t.x+t.w+tPad)return t;
+function bodyW(){return 16*u;}
+function supportAt(c){
+ // Stay on or land on a roof when at least 30% of the character overlaps it.
+ const half=bodyW()/2, left=c-half, right=c+half, need=bodyW()*.30;
+ for(const t of trains){
+  const overlap=Math.min(right,t.x+t.w)-Math.max(left,t.x);
+  if(overlap>=need)return t;
+ }
  return null;
 }
 function jumpHeight(){return clamp(ground*.36,21,32);}
@@ -191,9 +197,11 @@ function makeGap(k,force){
  const spd=Math.max(targetSpeed(),baseSpeed());
  const air=jumpAir(spd,k);
  const grav=jumpGravity(spd,k);
- const landWindow=3.2*u;
+ const landWindow=8*u;
  const fallT=Math.sqrt(2*landWindow/Math.max(grav,1));
- const minGap=spd*fallT+9*u;
+ // 30% overlap forgives about 0.4 body-widths across a gap, so keep every
+ // gap wider than that. A run must still jump.
+ const minGap=Math.max(spd*fallT+9*u, bodyW()*.45+8*u);
  const tap=jumpReach(spd,k,false);
  const full=Math.max(minGap+6*u, jumpReach(spd,k,true));
  const kind=force||(['short','medium','wide','medium'][gapSerial++%4]);
@@ -258,7 +266,7 @@ let activeG=370;
 let lastK=1;
 const G=()=>activeG;
 function jump(){
- const t=supportAt(center(),8*u);
+ const t=supportAt(center());
  if(t&&t.k)lastK=t.k;
  const height=jumpHeight();
  // Longer air time and a lower arc keep the hop light, while a short
@@ -476,9 +484,12 @@ function update(dt){
   if(Math.abs(vy)<22*u)g*=.58;
   if(cutJump&&vy>0)g*=1.18;
   vy-=g*dt;
+  const prevY=y;
   y+=vy*dt;
-  if(vy<=0&&y<=0&&y>=-3.2*u){
-   const t=supportAt(c,.8*u);
+  // Catch the roof even when a fast descent skips the old thin landing band.
+  // A roof can still be reached a little below the deck, but a deep fall misses.
+  if(vy<=0&&y<=0&&(prevY>=0||y>=-8*u)){
+   const t=supportAt(c);
    if(t){
     y=0;vy=0;grounded=true;jumpHeld=false;cutJump=false;
     squash=0;shake=0;
@@ -524,6 +535,16 @@ function finish(){
  setState('over');overAt=performance.now();tumble=0;
  saveBest();renderBoard();hudText();
 }
+function dismissBoard(){
+ if(state!=='over')return;
+ const keep=ch;
+ resetWorld();
+ ch=keep;
+ setState('idle');
+ board.hidden=true;
+ hudText();
+ kick();
+}
 function renderBoard(){
  if(state!=='over'){board.hidden=true;return;}
  board.hidden=false;board.textContent='';
@@ -532,6 +553,12 @@ function renderBoard(){
  const st=el('span','',head);
  const idx=stationIndex();
  st.textContent=stations[idx%stations.length]+(idx>=stations.length?' · '+Math.floor(idx/stations.length)+tr('周',' lap'):'');
+ const close=el('button','loop-board-close',head);
+ close.type='button';
+ close.textContent='×';
+ close.setAttribute('aria-label',tr('閉じる','Close'));
+ close.addEventListener('pointerdown',e=>{e.stopPropagation();});
+ close.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();dismissBoard();});
  const list=el('dl','loop-board-grid',board);
  const rows=[
   [tr('距離','Distance'),Math.floor(dist)+' m'],
@@ -671,6 +698,7 @@ function drawTrain(t){
   const cw=cars[i], head=i===0, tail=i===cars.length-1;
   const bob=reduced.matches?0:Math.sin(travel*.07+i*1.3)*.45*k;
   const bodyTop=top+bob;
+  rect(x-0.7*k,bodyTop-0.4*k,cw+1.4*k,18.2*k,'#2a160e');
   rect(x,bodyTop,cw,17*k,'#f08a32');
   rect(x,bodyTop+2.5*k,cw,1*k,'#d96d22');
   rect(x,bodyTop+4*k,cw,7*k,'#f39a45');
@@ -684,13 +712,19 @@ function drawTrain(t){
   rect(x,bodyTop+12*k,cw,1.5*k,'#fff0d2');
   rect(x,bodyTop+15*k,cw,2*k,'#b95728');
   if(head){
-   rect(x,bodyTop+3*k,3*k,12*k,'#ffd2a1');
+   rect(x,bodyTop,3.2*k,17*k,'#3a1c10');
+   rect(x+0.6*k,bodyTop+3*k,2.4*k,12*k,'#ffd2a1');
    rect(x+1*k,bodyTop+6*k,4*k,4*k,'#2a3148');
    rect(x+1.5*k,bodyTop+7*k,2.5*k,2.5*k,lit);
   }
   if(tail){
-   rect(x+cw-3*k,bodyTop+3*k,3*k,12*k,'#c85d25');
+   rect(x+cw-3.2*k,bodyTop,3.2*k,17*k,'#3a1c10');
+   rect(x+cw-3*k,bodyTop+3*k,2.4*k,12*k,'#c85d25');
    rect(x+cw-5*k,bodyTop+6*k,3.5*k,4*k,'#2a3148');
+  }
+  // Dark seams between cars so each roof edge stays readable.
+  if(!tail){
+   rect(x+cw-0.8*k,bodyTop,1.6*k,17*k,'#2a160e');
   }
   drawWheel(x+8*k,b-2.2*k,2.3*k,spin+i);
   drawWheel(x+cw-8*k,b-2.2*k,2.3*k,spin+i+.8);
@@ -702,18 +736,38 @@ function drawTrain(t){
   }
   x+=cw;
  }
- // Continuous roof so the joins stay runnable.
- rect(t.x,top,t.w,2.5*k,'#ffd2a1');
+ // Continuous roof so the joins stay runnable, with a hard edge under it.
+ rect(t.x-1.1*k,top-0.6*k,t.w+2.2*k,3.4*k,'#2a160e');
+ rect(t.x,top,t.w,2.4*k,'#ffe0b0');
+ rect(t.x,top+2.2*k,t.w,1.15*k,'#6a3014');
+ rect(t.x-1.4*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
+ rect(t.x+t.w-0.8*k,top-0.4*k,2.2*k,18.4*k,'#24140e');
 }
 function startLightPhase(){
  const fade=startFx>0.28?1:startFx/0.28;
  const t=1-startFx/1.3;
  // Lamps come on from the left, so the cast shadow leans the other way and then settles.
  const lean=(0.5-t)*14;
- return {fade,t,lean};
+ return {fade,t,lean,flick:1};
 }
-function drawStartShadows(){
- const {fade,lean}=startLightPhase();
+function lightPhase(){
+ if(reduced.matches){
+  if(state==='idle'||state==='over')return {fade:1,t:1,lean:0,flick:1};
+  return null;
+ }
+ if(state==='idle'){
+  const flick=0.90+0.10*Math.sin(amb*3.1);
+  return {fade:1,t:1,lean:0,flick};
+ }
+ if(startFx>0){
+  const phase=startLightPhase();
+  phase.flick=0.72+0.28*Math.sin(phase.t*Math.PI*10);
+  return phase;
+ }
+ return null;
+}
+function drawStartShadows(phase){
+ const {fade,lean}=phase;
  for(const tr of trains){
   if(tr.x>W||tr.x+tr.w<0)continue;
   ctx.globalAlpha=0.22*fade;
@@ -728,9 +782,8 @@ function drawStartShadows(){
  rect(sx,roof()-y+0.2,17*u,1.8,'#1a120c');
  ctx.globalAlpha=1;
 }
-function drawHeadlight(hx,hy,fade,t){
- const flick=0.72+0.28*Math.sin(t*Math.PI*10);
- const sweep=Math.sin(t*Math.PI)*14;
+function drawHeadlight(hx,hy,fade,t,flick){
+ const sweep=state==='idle'?0:Math.sin(t*Math.PI)*14;
  ctx.globalAlpha=fade*flick;
  rect(hx-2.2,hy-1.6,6.4,5.2,'#fff8d8');
  ctx.globalAlpha=0.28*fade*flick;
@@ -743,19 +796,19 @@ function drawHeadlight(hx,hy,fade,t){
  ctx.fill();
  ctx.globalAlpha=1;
 }
-function drawStartLights(){
- const {fade,t}=startLightPhase();
+function drawStartLights(phase){
+ const {fade,t,flick}=phase;
  const lamps=W<300?3:4;
  for(let i=0;i<lamps;i++){
   const x=18+i*(W/(lamps+0.15));
-  const on=t>0.05+i*0.1;
+  const on=state==='idle'||reduced.matches||t>0.05+i*0.1;
   rect(x,2,2.6,22,'#2c2a52');
   rect(x-1.6,0.6,5.8,2.4,'#2c2a52');
   if(!on)continue;
-  ctx.globalAlpha=0.98*fade;
+  ctx.globalAlpha=0.98*fade*flick;
   rect(x-6.2,18.5,15,6.4,'#ffe7a1');
   rect(x-3.6,19.8,9.8,3.6,'#fff8d8');
-  ctx.globalAlpha=0.26*fade;
+  ctx.globalAlpha=0.26*fade*flick;
   rect(x-15,23,32,22,'#ffe7a1');
   ctx.globalAlpha=1;
  }
@@ -765,13 +818,13 @@ function drawStartLights(){
   const nose=train.x+1.5;
   if(train.x+train.w<0||nose>W+6)continue;
   if(nose<-10)continue;
-  drawHeadlight(Math.max(nose,4),hy,fade,t);
+  drawHeadlight(Math.max(nose,4),hy,fade,t,flick);
   lit=true;
  }
  // Keep a short beam on screen after the first nose has scrolled off.
  if(!lit){
   const passing=trains.find(tr=>tr.x<8&&tr.x+tr.w>18);
-  if(passing)drawHeadlight(3.2,hy,fade*0.85,t);
+  if(passing)drawHeadlight(3.2,hy,fade*0.85,t,flick);
  }
 }
 function drawPlate(p){
@@ -810,8 +863,8 @@ function draw(){
  vignette.style.opacity=intensity.toFixed(3);
 
  for(const t of trains)drawTrain(t);
- if(startFx>0&&!reduced.matches)drawStartShadows();
- if(startFx>0&&!reduced.matches)drawStartLights();
+ const lights=lightPhase();
+ if(lights){drawStartShadows(lights);drawStartLights(lights);}
  for(const p of plates)drawPlate(p);
  for(const p of particles){
   ctx.globalAlpha=clamp(p.life/p.max,0,1);
@@ -959,6 +1012,7 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat)answer();
   return;
  }
+ if(e.key==='Escape'&&state==='over'){e.preventDefault();dismissBoard();return;}
  if(e.code!=='Space'&&e.key!==' ')return;
  if(a&&a!==document.body&&a!==document.documentElement&&a!==strip)return;
  e.preventDefault();
@@ -989,10 +1043,11 @@ new MutationObserver(()=>{
 rail.classList.add('loopline');
 window.OsakaGame={
  play(){if(state==='idle'||state==='over')start();else if(state==='paused')action();},
- snapshot:()=>({
+  dismiss(){dismissBoard();},
+  snapshot:()=>({
   mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
   y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
-  collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),
+  collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),bodyW:bodyW(),
   trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(p=>({...p})),
   event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null
  })

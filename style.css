@@ -154,7 +154,7 @@ html[lang="en"] .intro { font-family:Consolas,"Courier New",monospace; letter-sp
 
 /* cinema marquee */
 .cinema { grid-column:1 / -1; }
-.cinema a { padding:20px 16px 12px; background:#3a1226; border:3px solid #7a2444; color:#fff3dc; box-shadow:inset 0 0 0 3px #1c0a14, 0 5px 0 #07060f; text-align:center; align-items:center; }
+.cinema a { padding:0; background:transparent; border:0; color:#fff3dc; box-shadow:none; text-align:center; }
 .cinema .marquee { position:absolute; left:6px; right:6px; top:5px; display:flex; justify-content:space-between; }
 .cinema .marquee i { width:6px; height:6px; background:#ffe7a1; box-shadow:0 0 6px #ffcf5a; }
 .cinema .label { color:#ffb3c8; }
@@ -194,7 +194,7 @@ html[lang="en"] .intro { font-family:Consolas,"Courier New",monospace; letter-sp
 
 /* hover / focus: signs light up */
 @media (hover:hover) {
-  .cinema a:hover { background:#5a1c3a; border-color:#ff7aa8; box-shadow:inset 0 0 0 3px #1c0a14, 0 5px 0 #07060f, 0 0 22px #ff7aa888; }
+  .cinema a:hover { background:transparent; }
   .office a:hover { border-color:#7dffcf; box-shadow:inset 0 0 26px #1fe0b088, 0 5px 0 #07060f, 0 0 20px #2bffbf66; }
   .billboard a:hover { border-color:#fff; background:#1a2a5e; box-shadow:0 5px 0 #07060f, 0 0 24px #8fa6ffaa; }
   .post a:hover { border-color:#ff8a7a; background:#3a2028; box-shadow:0 5px 0 #07060f, 0 0 20px #ff6a5a66; }
@@ -566,8 +566,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .shop > a, .shop > .site, .post .postwidget { height:auto; min-height:0; }
 
 /* ---- film: mini theater ---- */
-.cinema { width:min(92%, 420px); margin:8px 0 0 3%; }
-.cinema a { display:flex; flex-direction:column; align-items:stretch; padding:0; background:transparent; border:0; box-shadow:none; text-align:center; color:#fff3dc; }
+.cinema { width:min(92%, 460px); margin:8px 0 0 3%; }
+.cinema .house { display:flex; flex-direction:column; align-items:stretch; }
+.cinema a { color:#fff3dc; text-decoration:none; }
 .theater-roof { display:block; height:18px; margin:0 8%; background:#5a1834; clip-path:polygon(8% 100%, 50% 0, 92% 100%); box-shadow:none; position:relative; }
 .theater-roof::after { content:""; position:absolute; left:46%; top:2px; width:8px; height:8px; background:#ffe7a1; box-shadow:0 0 8px #ffcf5a; }
 .cinema .marquee { position:relative; left:auto; right:auto; top:auto; display:flex; flex-direction:column; align-items:center; gap:4px;
@@ -575,19 +576,24 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   box-shadow:inset 0 0 0 3px #240814, 0 0 22px #ff7aa855; }
 .cinema .marquee .bulbs { display:block; width:100%; height:8px; background:radial-gradient(circle, #fff4c2 0 2.5px, transparent 3px) 0 0 / 18px 8px repeat-x; }
 .cinema .label { color:#ffb3c8; font-size:14px; letter-spacing:.14em; }
-.cinema .value, #film { font-size:clamp(22px, 6.4vw, 34px); line-height:1.15; letter-spacing:.03em; color:#fff6df; text-shadow:0 0 10px #ffb347aa; display:block; overflow:visible; -webkit-line-clamp:unset; }
-.facade { display:flex; align-items:flex-end; justify-content:center; gap:16px; padding:14px 14px 0; background:
+.cinema .value, #film { font-size:clamp(16px, 4.4vw, 24px); line-height:1.2; letter-spacing:.02em; color:#fff6df; text-shadow:0 0 10px #ffb347aa; display:block; overflow:visible; text-wrap:pretty; }
+.facade { display:flex; align-items:flex-end; justify-content:center; gap:12px; padding:14px 12px 10px; background:
   linear-gradient(#6a2040 0 8px, #3a1226 8px);
   border-left:6px solid #2a0c1c; border-right:6px solid #2a0c1c; min-height:132px; }
+.film-lead { display:flex; flex-direction:column; align-items:center; min-width:0; flex:0 0 auto; text-align:center; }
+.cinema a.film-caption { display:block; padding:8px 14px 12px; background:#3a1226; border-left:6px solid #2a0c1c; border-right:6px solid #2a0c1c; text-align:center; }
+.film-caption .value, #film { width:auto; max-width:100%; margin:0 auto; font-size:clamp(15px, 2.4vw, 24px); letter-spacing:0; }
+.film-side { display:flex; flex-direction:column; justify-content:flex-end; gap:8px; flex:0 0 auto; }
+.film-mini { display:block; }
 .posterframe { flex:0 0 auto; padding:6px; background:#1c0a14; border:3px solid #c9a15a; box-shadow:3px 3px 0 #07060f; }
-.poster, .cinema .poster { display:block; width:78px; height:112px; object-fit:cover; image-rendering:pixelated; border:0; box-shadow:none; background:#2a1230; }
-.entrance { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; min-width:0; padding-bottom:0; }
-.doors { display:flex; gap:4px; width:78px; height:72px; }
-.doors i { flex:1; background:linear-gradient(#7a3050, #4a1830); border:3px solid #c9a15a; border-bottom:0; box-shadow:inset 0 10px 0 #ffffff14; }
+.poster, .cinema .poster { display:block; width:108px; height:154px; object-fit:contain; image-rendering:auto; border:0; box-shadow:none; background:#2a1230; }
+.poster-sm, .cinema .poster-sm { width:58px; height:82px; padding:3px; background:#1c0a14; border:2px solid #c9a15a; box-shadow:2px 2px 0 #07060f; }
 .step { display:block; height:10px; background:#2a1830; border-top:3px solid #5a3a48; }
-.cinema a:hover .marquee, .cinema a:focus-visible .marquee { border-color:#ff9ec0; box-shadow:inset 0 0 0 3px #240814, 0 0 28px #ff7aa8aa; }
-.filmarks { display:inline-block; margin:8px 0 0 8%; padding:6px 10px; border:2px solid #8a2c4e; background:#3a1226; color:#fff3dc; font-size:13px; font-weight:700; letter-spacing:.04em; }
-.filmarks:hover, .filmarks:focus-visible { border-color:#ff9ec0; color:#fff6df; }
+.film-lead:hover .posterframe, .film-lead:focus-visible .posterframe, .film-mini:hover .poster, .film-mini:focus-visible .poster, .film-caption:hover .value, .film-caption:focus-visible .value { border-color:#ff9ec0; }
+.film-caption:hover .value, .film-caption:focus-visible .value { color:#fff; }
+.film-links { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; }
+.letterboxd, .filmarks { display:inline-block; padding:6px 10px; border:2px solid #8a2c4e; background:#3a1226; color:#fff3dc; font-size:13px; font-weight:700; letter-spacing:.04em; }
+.letterboxd:hover, .letterboxd:focus-visible, .filmarks:hover, .filmarks:focus-visible { border-color:#ff9ec0; color:#fff6df; }
 
 /* ---- butai: construction site ---- */
 .scaffold { width:min(90%, 400px); margin:4px 3% 0 auto; }
@@ -647,19 +653,20 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .office a:hover .screen, .office a:focus-visible .screen { border-color:#7dffcf; box-shadow:inset 0 0 28px #1fe0b088, 0 0 22px #2bffbf66; }
 
 /* ---- X: roadside billboard ---- */
-.billboard { width:min(92%, 460px); margin:0 2% 0 auto; }
+.billboard { width:fit-content; max-width:min(92%, 460px); margin:0 2% 0 auto; }
 .billboard a { display:flex; flex-direction:column; align-items:stretch; padding:0; background:transparent; border:0; box-shadow:none; text-align:left; }
 .billboard a::before, .billboard a::after { content:none; }
-.board { display:flex; flex-direction:column; gap:6px; padding:16px 18px 18px; background:#101a3a; border:6px solid #d5dbe8;
-  box-shadow:0 0 0 3px #6d7388, 0 0 22px #6f8cff55; min-height:150px; }
+.board { display:flex; flex-direction:column; align-items:flex-start; gap:6px; width:fit-content; max-width:100%; padding:12px 14px 14px; background:#101a3a; border:6px solid #d5dbe8;
+  box-shadow:0 0 0 3px #6d7388, 0 0 22px #6f8cff55; }
+.board.has-photo { align-items:stretch; }
 .billboard .label { font:900 28px/1 Consolas,"Courier New",monospace; color:#fff; }
 .billboard .value { color:#b9c8ff; font-size:20px; }
-.x-post { font-size:18px; line-height:1.4; -webkit-line-clamp:4; color:#f4f6ff; margin-top:4px; }
+.x-post { font-size:18px; line-height:1.4; -webkit-line-clamp:4; color:#f4f6ff; margin-top:4px; max-width:22em; }
 .x-date { font-size:13px; }
-.x-photo { display:block; width:46%; max-width:196px; height:78px; object-fit:cover; object-position:center 82%;
+.x-photo { display:block; align-self:center; width:auto; height:auto; max-width:min(100%, 280px); max-height:220px; object-fit:contain; object-position:center;
   border:2px solid #d5dbe8; background:#0b1228; image-rendering:auto; }
 @media (max-width:759px) {
-  .x-photo { width:42%; max-width:148px; height:62px; object-position:center 84%; }
+  .x-photo { max-width:min(100%, 220px); max-height:168px; }
 }
 .legs { display:flex; justify-content:space-around; height:46px; }
 .legs i { width:8px; height:46px; background:#9aa0b4; box-shadow:2px 0 0 #5c6174; }
@@ -709,10 +716,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .post { grid-column:8 / 13; grid-row:6; width:auto; margin:0; }
   .billboard { }
   .lane-e { grid-row:7; height:36px; }
-  .poster, .cinema .poster { width:96px; height:138px; }
+  .poster, .cinema .poster { width:124px; height:176px; }
+  .poster-sm, .cinema .poster-sm { width:68px; height:96px; }
   .facade { min-height:168px; }
-  .doors { width:92px; height:92px; }
-  .board { min-height:190px; }
+  .billboard { justify-self:end; }
   .postbox { width:112px; height:172px; }
   .post .postwidget { grid-template-columns:124px 1fr; }
 }
@@ -723,7 +730,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 @media (max-width:759px) {
   .lane-c, .lane-e { height:48px; }
   .gh-repo:nth-child(3) { display:flex; }
-  .poster, .cinema .poster { width:68px; height:98px; }
+  .poster, .cinema .poster { width:92px; height:132px; }
+  .poster-sm, .cinema .poster-sm { width:52px; height:74px; }
 }
 @media (max-width:380px) {
   .cinema .value, #film { font-size:22px; }
@@ -820,6 +828,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .loop-board::before,.loop-board::after { content:""; position:absolute; top:-15px; width:4px; height:12px; background:#555872; }
 .loop-board::before { left:18%; } .loop-board::after { right:18%; }
 .loop-board-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:3px; border-bottom:1px solid #3b3d55; font-size:13px; line-height:1.2; }
+.loop-board-close { flex:0 0 auto; width:28px; height:28px; margin:-2px -4px -2px 0; padding:0; border:2px solid #8d93ad; background:#1a2038; color:#fff1d6; font:700 18px/1 Consolas,"Courier New",monospace; cursor:pointer; }
+.loop-board-close:hover, .loop-board-close:focus-visible { border-color:#ffce73; color:#ffce73; }
 .loop-board-head strong { color:#fff1d6; }
 .loop-board-head span { color:#8ff0d0; font-weight:700; }
 .loop-board-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 8px; margin:5px 0 3px; }
@@ -1047,11 +1057,11 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .bk1 { left:18%; bottom:86px; }
   .vm1 { right:18%; bottom:84px; }
 
-  .poster, .cinema .poster { width:118px; height:168px; }
-  .facade { min-height:196px; gap:22px; }
-  .doors { width:108px; height:108px; }
-  .cinema .value, #film { font-size:clamp(26px, 3.2vw, 40px); }
-  .board { min-height:220px; padding:20px 22px 22px; }
+  .poster, .cinema .poster { width:148px; height:210px; }
+  .poster-sm, .cinema .poster-sm { width:78px; height:112px; }
+  .facade { min-height:196px; gap:18px; }
+  .cinema .value, #film { font-size:clamp(20px, 2.2vw, 28px); }
+  .board { padding:16px 18px 18px; }
   .billboard .label { font-size:34px; }
   .billboard .value { font-size:24px; }
   .x-post { font-size:22px; }
@@ -1085,9 +1095,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 @media (min-width:1440px) {
   .town { padding-inline:24px; }
-  .poster, .cinema .poster { width:136px; height:194px; }
+  .poster, .cinema .poster { width:164px; height:234px; }
+  .poster-sm, .cinema .poster-sm { width:86px; height:122px; }
   .facade { min-height:220px; }
-  .board { min-height:248px; }
   .x-post { font-size:24px; }
   .gh-name { font-size:19px; }
   .kansai, .scaffold .kansai { width:min(100%, 420px); height:168px; }
@@ -1096,9 +1106,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 @media (min-width:1800px) {
   .town { padding-inline:28px; }
-  .poster, .cinema .poster { width:148px; height:210px; }
-  .cinema .value, #film { font-size:42px; }
-  .board { min-height:268px; }
+  .poster, .cinema .poster { width:176px; height:250px; }
+  .poster-sm, .cinema .poster-sm { width:92px; height:132px; }
+  .cinema .value, #film { font-size:30px; }
   .x-post { font-size:26px; }
   .post { grid-column:3 / 11; }
   .rh1 { left:3%; }

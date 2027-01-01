@@ -2,30 +2,90 @@
   const $ = (id) => document.getElementById(id);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function film(f) {
-    const link = $('watching');
-    const title = $('film');
-    const img = $('poster');
-    const empty = !f || f.placeholder || f.title === 'Placeholder film' ||
-      typeof f.title !== 'string' || !f.title.trim();
-    if (empty) {
-      title.textContent = 'Letterboxd';
-      title.title = 'Letterboxd';
-      link.href = (f && typeof f.url === 'string' && /^https?:\/\//.test(f.url))
-        ? f.url : 'https://boxd.it/6rS0X';
-      img.hidden = true;
-      return;
+  const LETTERBOXD = 'https://boxd.it/6rS0X';
+  const FILMARKS = 'https://filmarks.com/users/userioFZmfK075R';
+  let filmData = null;
+
+  function filmTitle(item) {
+    const en = document.documentElement.lang === 'en';
+    const title = en
+      ? (item.title_en || item.title || item.title_ja || '')
+      : (item.title_ja || item.title || item.title_en || '');
+    return title.trim() + (item.year ? ' (' + item.year + ')' : '');
+  }
+
+  function filmHref(item) {
+    const en = document.documentElement.lang === 'en';
+    if (en) {
+      if (typeof item.letterboxd === 'string' && /^https:\/\/(letterboxd\.com|boxd\.it)\//.test(item.letterboxd)) {
+        return item.letterboxd;
+      }
+      const title = (item.title_en || item.title || item.title_ja || '').trim();
+      return title ? 'https://letterboxd.com/search/films/' + encodeURIComponent(title) + '/' : LETTERBOXD;
     }
-    title.textContent = f.title.trim() + (f.year ? ' (' + f.year + ')' : '');
-    title.title = title.textContent;
-    if (typeof f.url === 'string' && /^https?:\/\//.test(f.url)) link.href = f.url;
-    if (typeof f.image === 'string' && /^(assets\/|https?:\/\/)/.test(f.image)) {
-      img.src = f.image;
+    if (typeof item.filmarks === 'string' && /^https:\/\/filmarks\.com\//.test(item.filmarks)) return item.filmarks;
+    const title = (item.title_ja || item.title || item.title_en || '').trim();
+    return title ? 'https://filmarks.com/search/movies?q=' + encodeURIComponent(title) : FILMARKS;
+  }
+
+  function setPoster(img, item) {
+    if (!img) return;
+    if (item && typeof item.image === 'string' && /^(assets\/|https:\/\/)/.test(item.image)) {
+      img.alt = filmTitle(item);
       img.hidden = false;
       img.onerror = () => { img.hidden = true; };
+      img.src = item.image;
     } else {
       img.hidden = true;
+      img.alt = '';
     }
+  }
+
+  function filmItems(data) {
+    if (data && data.films && Array.isArray(data.films.items)) return data.films;
+    if (data && data.film && !data.film.placeholder && data.film.title) {
+      return { placeholder: false, items: [data.film] };
+    }
+    return { placeholder: true, items: [] };
+  }
+
+  function film(data) {
+    filmData = data;
+    const pack = filmItems(data);
+    const items = pack.placeholder ? [] : pack.items.filter((item) => item && (item.title || item.title_ja || item.title_en));
+    const lead = $('film-lead');
+    const caption = $('film-caption');
+    const title = $('film');
+    const poster = $('poster');
+    if (!items.length) {
+      title.textContent = 'Letterboxd';
+      title.title = 'Letterboxd';
+      const fallback = document.documentElement.lang === 'en' ? LETTERBOXD : FILMARKS;
+      lead.href = fallback;
+      if (caption) caption.href = fallback;
+      poster.hidden = true;
+      poster.alt = '';
+      ['film-2', 'film-3'].forEach((id) => { const a = $(id); if (a) a.hidden = true; });
+      return;
+    }
+    const latest = items[0];
+    const label = filmTitle(latest);
+    title.textContent = label;
+    title.title = label;
+    lead.href = filmHref(latest);
+    if (caption) caption.href = lead.href;
+    setPoster(poster, latest);
+    [1, 2].forEach((index) => {
+      const link = $('film-' + (index + 1));
+      const img = $('poster-' + (index + 1));
+      const item = items[index];
+      if (!link) return;
+      if (!item) { link.hidden = true; return; }
+      link.hidden = false;
+      link.href = filmHref(item);
+      link.title = filmTitle(item);
+      setPoster(img, item);
+    });
   }
 
   function github(g) {
@@ -58,12 +118,21 @@
     }
     if (typeof x.url === 'string' && /^https:\/\/(x|twitter)\.com\//.test(x.url)) $('x-link').href = x.url;
     const photo = $('x-photo');
+    const board = photo && photo.closest('.board');
     if (photo && typeof x.image === 'string' && /^https:\/\/pbs\.twimg\.com\//.test(x.image)) {
-      photo.onload = () => { photo.hidden = false; };
-      photo.onerror = () => { photo.hidden = true; photo.removeAttribute('src'); };
+      photo.onload = () => {
+        photo.hidden = false;
+        if (board) board.classList.add('has-photo');
+      };
+      photo.onerror = () => {
+        photo.hidden = true;
+        photo.removeAttribute('src');
+        if (board) board.classList.remove('has-photo');
+      };
       photo.src = x.image;
     } else if (photo) {
       photo.hidden = true;
+      if (board) board.classList.remove('has-photo');
     }
   }
 
@@ -71,11 +140,14 @@
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
       if (!d) return;
-      film(d.film);
+      film(d);
       github(d.github);
       xpost(d.x);
     })
     .catch(() => {});
+
+  new MutationObserver(() => { if (filmData) film(filmData); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   // say hi: open the mail client with the typed text as the body
   const form = $('sayhi');
