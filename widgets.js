@@ -32,10 +32,10 @@
     return FILMARKS;
   }
 
-  function setPoster(img, item) {
+  function setPoster(img, item, label) {
     if (!img) return;
     if (item && typeof item.image === 'string' && /^(assets\/|https:\/\/)/.test(item.image)) {
-      img.alt = filmTitle(item);
+      img.alt = label;
       img.hidden = false;
       img.onerror = () => { img.hidden = true; };
       img.src = item.image;
@@ -53,46 +53,95 @@
     return { placeholder: true, items: [] };
   }
 
+  const posters = document.querySelectorAll('.cinema .facade a');
+  const popup = $('film-popup');
+  let hovered, focused, held, timer;
+
+  function positionPopup() {
+    const link = held || hovered || focused;
+    if (!link && popup.hidden) return;
+    popup.hidden = !link;
+    if (!link) return;
+    const label = link.getAttribute('aria-label');
+    if (popup.textContent !== label) popup.textContent = label;
+    const rect = link.getBoundingClientRect();
+    const { width, height } = popup.getBoundingClientRect();
+    const left = rect.left + (rect.width - width) / 2;
+    const above = rect.top - height - 8;
+    const top = above >= 8 ? above : rect.bottom + 8;
+    popup.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - width - 8)) + 'px';
+    popup.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
+  }
+
+  function release() {
+    clearTimeout(timer);
+    held = null;
+    positionPopup();
+  }
+
+  function dismissPopup() {
+    hovered = focused = null;
+    release();
+  }
+
+  // A second touch anywhere cancels the current hold.
+  document.addEventListener('touchstart', dismissPopup, { capture: true, passive: true });
+  posters.forEach(link => {
+    link.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'touch') return;
+      hovered = link;
+      positionPopup();
+    });
+    link.addEventListener('pointerleave', () => {
+      if (hovered === link) hovered = null;
+      positionPopup();
+    });
+    link.addEventListener('focus', () => {
+      if (!link.matches(':focus-visible')) return;
+      focused = link;
+      positionPopup();
+    });
+    link.addEventListener('blur', () => {
+      focused = null;
+      positionPopup();
+    });
+
+    link.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      timer = setTimeout(() => {
+        held = link;
+        positionPopup();
+      }, 450);
+    }, { passive: true });
+    link.addEventListener('touchend', e => {
+      // Cancel the browser's follow-up click only for a completed hold.
+      if (held === link) e.preventDefault();
+      release();
+    }, { passive: false });
+    link.addEventListener('touchcancel', release);
+    link.addEventListener('contextmenu', e => {
+      if (held === link || e.pointerType === 'touch') e.preventDefault();
+    });
+  });
+  window.addEventListener('scroll', release);
+  window.addEventListener('resize', positionPopup);
+  window.addEventListener('blur', dismissPopup);
+
   function film(data) {
     filmData = data;
     const pack = filmItems(data);
     const items = pack.placeholder ? [] : pack.items.filter((item) => item && (item.title || item.title_ja || item.title_en));
-    const lead = $('film-lead');
-    const caption = $('film-caption');
-    const title = $('film');
-    const poster = $('poster');
-    const cinema = document.querySelector('.cinema');
-    if (!items.length) {
-      if (cinema) cinema.classList.add('is-empty');
-      title.textContent = '';
-      title.title = '';
-      const fallback = document.documentElement.lang === 'en' ? LETTERBOXD : FILMARKS;
-      lead.href = fallback;
-      if (caption) caption.href = fallback;
-      poster.hidden = true;
-      poster.alt = '';
-      ['film-2', 'film-3'].forEach((id) => { const a = $(id); if (a) a.hidden = true; });
-      return;
-    }
-    if (cinema) cinema.classList.remove('is-empty');
-    const latest = items[0];
-    const label = filmTitle(latest);
-    title.textContent = label;
-    title.title = label;
-    lead.href = filmHref(latest);
-    if (caption) caption.href = lead.href;
-    setPoster(poster, latest);
-    [1, 2].forEach((index) => {
-      const link = $('film-' + (index + 1));
-      const img = $('poster-' + (index + 1));
+    document.querySelector('.cinema').classList.toggle('is-empty', !items.length);
+    posters.forEach((link, index) => {
       const item = items[index];
-      if (!link) return;
-      if (!item) { link.hidden = true; return; }
-      link.hidden = false;
+      link.hidden = !item;
+      if (!item) return;
+      const label = filmTitle(item);
       link.href = filmHref(item);
-      link.title = filmTitle(item);
-      setPoster(img, item);
+      link.setAttribute('aria-label', label);
+      setPoster(link.querySelector('img'), item, label);
     });
+    positionPopup();
   }
 
   function github(g) {
