@@ -1,0 +1,31 @@
+# Progress log
+
+- 2026-12-31 `16f3d7d` Recorded the initial site before the design review.
+- 2026-12-31 `6ee2e01` Removed the Osaka placard, consolidated tsukkomi controls and tried Impeccable.
+- 2026-12-31 `f1adde2` Added .gitignore and .nojekyll and removed tracked Python bytecode.
+- 2026-12-31 `2adaff8` Scheduled Letterboxd and GitHub widget refreshes.
+- 2026-12-31 `551c616` Triggered refresh when the workflow lands on main.
+- 2026-12-31 `c91d8cf` Refreshed film and GitHub data.
+- 2026-12-31 `466def2` Lightened LOOPLINE jumps and made gaps require a hop.
+- 2026-12-31 `d6d855b` Enlarged street widgets and added scenery on wide screens.
+- 2026-12-31 `16deeea` Added a looping Momotaro and oni footer scene.
+- 2026-12-31 `4c9cb5a` Moved the characters onto the street without a panel.
+- 2026-12-31 `8cfec07` Added a labeled intro below the neon sign.
+- 2026-12-31 `d7c2d4b` Enlarged Momotaro and the oni with crisp pixel scaling.
+- 2026-12-31 `242b508` Enabled page presses to jump during a run.
+- 2026-12-31 `68cd449` Coupled train cars and varied the gaps between trains.
+- 2026-12-31 `ed92259` Added the latest X post and ski photo to the billboard.
+- 2026-12-31 `2277b81` Corrected the photo source and ski-slope crop.
+- 2026-12-31 `9d0ce01` Started runs mid-car, lit the platform and added Momotaro’s companions.
+- 2026-12-31 `2bccfb6` Excluded the site repository from the GitHub terminal.
+- 2026-12-31 `0aea522` Condensed the intro into one line.
+- 2027-01-01 `0d005a9` Lit the idle platform, showed three films and sized the billboard to its post.
+- 2027-01-01 `8bf94be` Tested Letterboxd watched-list access from Actions.
+- 2027-01-01 `b8da63d` Switched the cinema to a manual override for three recent watches.
+- 2027-01-01 `2de5f41` Adopted “Recently watched” and “cinema” in English.
+- 2027-01-01 `5743b16` Task 1 documented the division of labor.
+- 2027-01-01 `dc75e00` Task 1 sized buildings and X posts to available space.
+- 2027-01-01 `4ff2f58` Task 1 filled measured gaps with adaptive pixel scenery.
+- 2027-01-01 `35a6a36` Task 2 added localized poster popups on hover, focus and hold.
+- 2027-01-01 `c987320` Task 3 animated the Momotaro fight in seven beats.
+- 2027-01-01 Task 4 added the project wiki and per-run handoff instructions in AGENTS.md.

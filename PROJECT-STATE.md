@@ -1,0 +1,23 @@
+# Project state · 2027-01-01
+
+Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, often through a meishi QR code. The root opens in Japanese with an English toggle. The system color scheme selects dusk or night.
+
+## Where things live
+
+- `index.html` and `style.css` lay out the neon name, slim intro, railway and street. The cinema, butai teaser, GitHub terminal, X billboard and email post box are the street's navigation.
+- `game.js` loads LOOPLINE in the railway strip and reads boke/tsukkomi lines from `lines.json`. Tap the strip or type `play` to start.
+- `widgets.js` reads `data.json`. The cinema uses three manually curated watches with local posters, localized titles and links. Letterboxd blocks watched-list automation. The older `latest.json` is outside this path.
+- [refresh-widgets](.github/workflows/refresh-widgets.yml) runs daily at 18:17 UTC (03:17 JST the next day), on manual dispatch or when its workflow changes on `main`. It runs `scripts/refresh-data.py` on `dev`, refreshes GitHub and preserves the film override and X. Without an override it tries Letterboxd diary RSS and Filmarks matching. Changed data and assets go to `dev`. The job requests Impeccable, falls back to the same checks if no run appears, then fast-forwards `main` after success.
+
+## Recent decisions on dev
+
+- **Task 1** grew buildings and the X post to fit their plots. `scenery.js` fills remaining gaps with pixel art, including the samurai, queue and bicycle.
+- **Task 2** replaced the single cinema caption with a title and year on each poster. Hover, keyboard focus or a 450 ms hold shows it. A normal tap follows the link.
+- **Task 3** gave Momotaro and the oni a seamless seven-beat, 14-second fight in `vignette.js`. It pauses off-screen and in hidden tabs. Reduced motion shows the opening standoff.
+- **Task 4** added the [rules and checks](RULES-AND-VALIDATION.md) and [milestone log](PROGRESS-LOG.md). Site files are unchanged.
+
+## Open questions and next step
+
+Who updates X weekly? No weekly job appears in this repo. Should the existing “Software engineer” intro be removed under the no-titles rule?
+
+Review the 1920 px composition and test touch interactions and animation performance on a physical phone with mobile Safari. Earlier tests used browser viewports. Confirm green Impeccable CI on the exact `dev` revision before the supervisor promotes it.

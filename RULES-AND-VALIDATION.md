@@ -1,0 +1,43 @@
+# Rules and validation
+
+## Keep the site personal
+
+People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md). Keep the copy short and personal. Avoid business branding, company names, company titles and job titles. Never invent facts or metrics.
+
+- Serve plain HTML, CSS and JavaScript with no framework or build step.
+- Start in Japanese at `/`. Show only カラバリン・ルスラン in JA and only Ruslan Karabalin after switching to EN. Never display both names together. The glowing sign contains the name alone.
+- Keep butai on the scaffold as coming soon, with no link.
+- Maintain the three recent watches manually in `data.json` with `films.source` set to `override`. Letterboxd blocks automated access to the watched list. Keep each poster, year, `title_ja`, `title_en`, `filmarks` and `letterboxd` together. JA posters open Filmarks and EN posters open Letterboxd.
+- Update the `x` entry weekly, separately from the daily refresh. Exclude this site from the GitHub terminal.
+
+## Preserve the Osaka street
+
+For UI work follow the shared `deslop-ui` skill at `/home/box/agent-data/workflows/deslop-ui/SKILL.md`. Project rules win. Keep the street itself as the interface. Give content room first, remove redundant labels and fill only measured gaps with scenery. Keep the cinema, scaffold, terminal, billboard and post box recognizable and usable.
+
+- Light mode is dusk and dark mode is night. Preserve neon glow, flashy motion and LOOPLINE in the railway strip with boke/tsukkomi events.
+- Scale pixel art by whole numbers for crisp edges. Give decorations `pointer-events: none` and keep them out of keyboard navigation. Respect `prefers-reduced-motion` with a still scene for decorative loops.
+- [.impeccable/config.json](.impeccable/config.json) allows intentional neon and sky glow, pixel shadows, stripes and grids, post-box shading and the terminal caret. Inline comments in `index.html` explain two contrast readings and the edge-to-edge canvas. Recheck the reasons when changing those elements.
+
+## Validate site changes
+
+1. From the repo root run `python -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/` in Playwright Chromium. Use fresh contexts with viewport widths **390, 1280 and 1920** CSS pixels and `colorScheme` set to **light** and **dark**. Check default JA, click `#language` for EN and verify the switch back. Cover all 12 width, theme and language combinations.
+2. Wait for widget data, images and fonts. Check the visible name, localized text, links and unlinked butai. Verify `document.documentElement.scrollWidth <= innerWidth`, inspect for overlaps and confirm decorations leave links and game controls clickable. Check the console for errors and ResizeObserver loops.
+3. Hover and keyboard-focus each poster, then emulate touch and hold for 450 ms. Verify localized title/year, accessible names, ordinary tap navigation and the destination host. Smoke-test LOOPLINE. Repeat motion checks with `reducedMotion: 'reduce'` and verify a still Momotaro standoff. For animation changes check off-screen and hidden-tab pauses and the loop boundary.
+4. For adaptive layout changes also check 768 and 1440 px. Exercise short and long text-only posts, a landscape photo and the current portrait using local fixtures. Keep fixtures out of commits.
+5. Save Playwright screenshots outside the repo in `C:\Users\heckf\Documents\personal-site-options\screens\taskN\`, replacing N with the task number. Identify width, language, theme and interaction in filenames.
+
+## Check and deliver on dev
+
+Run both [Impeccable workflow](.github/workflows/impeccable.yml) checks from the root with Node 22 in PowerShell.
+
+```powershell
+$env:IMPECCABLE_OFFLINE = '1'
+$env:DO_NOT_TRACK = '1'
+$env:IMPECCABLE_NO_UPDATE_CHECK = '1'
+npx --yes impeccable@4.13.22 detect --github .
+npx --yes impeccable@4.13.22 detect --report-unused-ignores .
+```
+
+Require exit 0 for each. Investigate new findings and stale waivers. Tasks 1–3 reported one existing animation advisory.
+
+Work on `dev`. Review `git diff --cached --check` and the staged diff. Commit only relevant files using Conventional Commits with a full `Changes:` body. Push with `git push origin dev` when authorized. Match the Impeccable run to the pushed commit with `gh run list --workflow impeccable.yml --branch dev --commit (git rev-parse HEAD)` and check `gh run watch <run-id> --exit-status`. Only after green CI may the supervisor fast-forward `main` to the checked revision. Never merge divergent history or force-push.
