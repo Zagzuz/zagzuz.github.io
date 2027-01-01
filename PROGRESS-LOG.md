@@ -30,3 +30,4 @@
 - 2027-01-01 `c987320` Task 3 animated the Momotaro fight in seven beats.
 - 2027-01-01 Task 4 added the project wiki and per-run handoff instructions in AGENTS.md.
 - 2027-01-01 Task 5 recorded Ruslan’s approval of the bilingual occupation line, the supervising bot’s weekly X routine and publication of Tasks 2–4 at `887bc13`.
+- 2027-01-01 Task 6 tightened the cinema and X billboard, placed email and LINE beside Momotaro and passed the five-width Chromium checks and both Impeccable checks on dev.

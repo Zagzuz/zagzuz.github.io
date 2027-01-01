@@ -188,7 +188,10 @@
       for (const width of new Set([Math.min(start, available), Math.min(limit, available)])) {
         const panel = board.cloneNode(false);
         panel.classList.toggle('beside', beside);
-        panel.style.width = width + 'px';
+        // Let short copy and a single photo claim only their intrinsic width.
+        // Galleries still share the full trial width across their tracks.
+        panel.style.width = photos.length > 1 ? '100%' : 'fit-content';
+        panel.style.maxWidth = width + 'px';
         const copy = board.firstElementChild.cloneNode(true);
         copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
         const pictures = media.cloneNode(false);
@@ -200,13 +203,14 @@
         }
         panel.append(copy, pictures);
         probes.append(panel);
-        variants.push({ panel, copy, pictures, width, beside });
+        variants.push({ panel, copy, pictures, beside });
       }
     }
     plot.append(probes);
     const layouts = new Map();
     for (const variant of variants) {
       const { panel, copy, pictures, beside } = variant;
+      variant.width = panel.getBoundingClientRect().width;
       variant.area = [...pictures.children].reduce((sum, box) => sum + box.offsetWidth * box.offsetHeight, 0);
       variant.textHeight = copy.querySelector('.x-post').offsetHeight;
       // Extra row height is more expensive than space already available

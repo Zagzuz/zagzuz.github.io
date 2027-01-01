@@ -379,7 +379,7 @@
     }
   }
 
-  const shops = [...document.querySelectorAll('.town > .shop')];
+  const shops = [...document.querySelectorAll('.street .shop')];
   let frame = 0;
   function schedule() {
     if (frame) return;

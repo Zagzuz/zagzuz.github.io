@@ -4,7 +4,8 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 
 ## Where things live
 
-- `index.html` and `style.css` lay out the neon name, slim intro, railway and street. The cinema, butai teaser, GitHub terminal, X billboard and email post box are the street's navigation.
+- `index.html` and `style.css` lay out the neon name, slim intro, railway and street. The cinema, butai teaser, GitHub terminal and X billboard sit above the bottom street.
+- The email post box and [Ruslan’s LINE contact](https://line.me/ti/p/QEdnSrMvsf) flank Momotaro. The green pixel sign reads “LINEで話そう” in Japanese and “Chat on LINE” in English. It opens in a new tab.
 - `game.js` loads LOOPLINE in the railway strip and reads boke/tsukkomi lines from `lines.json`. Tap the strip or type `play` to start.
 - `widgets.js` reads `data.json`. The cinema uses three manually curated watches with local posters, localized titles and links. Letterboxd blocks watched-list automation. The older `latest.json` is outside this path.
 - [refresh-widgets](.github/workflows/refresh-widgets.yml) runs daily at 18:17 UTC (03:17 JST the next day), on manual dispatch or when its workflow changes on `main`. It runs `scripts/refresh-data.py` on `dev`, refreshes GitHub and preserves the film override and X. Without an override it tries Letterboxd diary RSS and Filmarks matching. Changed data and assets go to `dev`. The job requests Impeccable, falls back to the same checks if no run appears, then fast-forwards `main` after success.
@@ -19,7 +20,8 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 Tasks 2–4 were published to `main` at `887bc13`.
 
 - **Task 5** documented [Ruslan’s approved occupation and the weekly X routine](RULES-AND-VALIDATION.md#keep-the-site-personal). Keep the bilingual “Software engineer” intro. The supervising bot checks @zagzuz weekly and uses Codex for updates.
+- **Task 6** sized the cinema and X billboard to their content. At 1920 px the current portrait measures 203 × 360 px. The contacts share the pavement with the fight. Below 680 px the fight sits under both contacts. Chromium checks covered 390, 768, 1280, 1440 and 1920 px in both languages and themes.
 
 ## Next steps
 
-Review the 1920 px composition and test touch interactions and animation performance on a physical phone with mobile Safari. Earlier tests used browser viewports.
+Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.
