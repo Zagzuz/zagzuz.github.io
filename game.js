@@ -133,7 +133,9 @@ function drawCharacter(x,bottom,variant,opts={}){
    ctx.scale(-1,1);
    santaHat(rect,1.5*s,-14*s,.7*s);
   }else{
-   santaHat(rect,-s,(ch.id==='tanuki'?-14:-16)*s,s);
+   // Rest on Momotarō's headband, the tanuki's straw hat or the frog's brow.
+   const brim=ch.id==='frog'?-16:-14;
+   santaHat(rect,-s,brim*s,s);
   }
  }
  ctx.restore();
@@ -322,7 +324,7 @@ function bokeArt(kind){
  if(kind==='passenger'){
   add(0,0,32,30,'#f08a32');add(2,2,28,23,'#ffe7a8');
   add(10,8,12,12,'#f0c9a4');
-  if(winter)santaHat(add,16,10,1.4);
+  if(winter)santaHat(add,16,11,1);
   else add(8,5,16,5,'#3f8f78');
   add(12,12,2,2,'#211c24');add(18,12,2,2,'#211c24');add(15,17,3,2,'#8b3e35');
   add(8,21,16,7,'#d94b6a');add(24,12,3,10,'#f0c9a4');add(0,27,32,3,'#d96d22');
@@ -398,6 +400,12 @@ function placeChoice(){
  const feet=cr.top-area.top+roof()*ky;
  const apex=Math.max(19,Math.min(28,ground*.32))+22*s;
  obstacles.push({left:cx0,right:cx1,top:feet-(apex+4)*ky,bottom:feet+3*ky});
+ if(winter&&event.kind==='passenger'){
+  // Reserve the hatted passenger's window through its slow drift after entry.
+  const x=cr.left-area.left+(bokeTarget()+23*u)*kx;
+  obstacles.push({left:x-event.limit*1.5*kx,right:x+20*u*kx,
+   top:feet-21*u*ky,bottom:feet-2*u*ky});
+ }
  const fits=(x,y)=>{
   const r={left:x,right:x+bw,top:y,bottom:y+bh};
   return obstacles.every(o=>!rectsOverlap(r,o,6));
@@ -673,7 +681,9 @@ function drawScene(){
    for(let j=0;j<4;j++)rect(q+(3+j*8)*u,ground-20*u,5*u,5*u,th.win);
   }
  }
- drawBokeScene();
+ // Keep the overhead wires behind the passenger's winter window.
+ const frontWindow=winter&&event?.kind==='passenger';
+ if(!frontWindow)drawBokeScene();
 
  const spacing=96;
  const po=((off*.78)%spacing+spacing)%spacing;
@@ -689,6 +699,7 @@ function drawScene(){
   ctx.quadraticCurveTo(x+spacing/2,ground-poleH+16,x+spacing+1,ground-poleH+4);
  }
  ctx.stroke();
+ if(frontWindow)drawBokeScene();
  rect(0,ground-2,W,2,th.front);
  rect(0,ground,W,H-ground,th.rail);
  const ro=((off%16)+16)%16;
@@ -700,9 +711,10 @@ function drawScene(){
 
 function drawPassenger(x,b,k){
  // Original passenger: round face, green cap, waving arm.
- rect(x,b-10*k,13*k,10*k,'#ffe7a8');
+ const windowHeight=(winter?13:10)*k;
+ rect(x,b-windowHeight,13*k,windowHeight,'#ffe7a8');
  rect(x+3*k,b-8*k,6*k,6*k,'#f0c9a4');
- if(winter)santaHat(rect,x+6*k,b-7*k,.8*k);
+ if(winter)santaHat(rect,x+6*k,b-7*k,.7*k);
  else rect(x+2*k,b-9*k,8*k,2*k,'#3f8f78');
  rect(x+4*k,b-6*k,1*k,1*k,'#211c24');
  rect(x+7*k,b-6*k,1*k,1*k,'#211c24');
@@ -711,11 +723,12 @@ function drawPassenger(x,b,k){
  const wave=!reduced.matches&&Math.floor(amb*4)%2;
  rect(x+10*k,b-(wave?8:6)*k,2*k,4*k,'#f0c9a4');
 }
+function bokeTarget(){return W<300?W*.62:W*.58;}
 function drawBokeScene(){
  if(!event)return;
  const k=u;
  const enter=reduced.matches?1:1-Math.pow(1-clamp(event.time/.55,0,1),3);
- const target=W<300?W*.62:W*.58;
+ const target=bokeTarget();
  const x=target+(W-target+10)*(1-enter)-event.time*1.5;
  const b=ground-30*u;
  if(event.kind==='station'){
@@ -737,7 +750,7 @@ function drawBokeScene(){
   rect(x-30*k,top,118*k,2*k,'#f2b47c');
   if(winter)snowCap(x-30*k,top,118*k,k);
   for(let j=0;j<6;j++)rect(x-25*k+j*19*k,top+5*k,13*k,13*k,'#3d3858');
-  if(event.kind==='passenger')drawPassenger(x+23*k,top+20*k,1.5*k);
+  if(event.kind==='passenger')drawPassenger(x+23*k,top+(winter?23:20)*k,1.5*k);
   else{
    rect(x+8*k,top+4*k,56*k,19*k,'#fff1d6');
    rect(x+10*k,top+6*k,52*k,15*k,'#4a9c9a');

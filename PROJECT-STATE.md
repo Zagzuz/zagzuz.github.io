@@ -32,6 +32,8 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - **Task 13** added winter art from December 1 through the last day of February. `motion.js` checks the visitor’s local date on page load. Use `?season=winter` or `?season=off` to test both scenes across language changes. Only LOOPLINE characters wear hats, including the loading tanuki and both passenger drawings. Snow stays still with reduced motion and pauses in hidden tabs. All 20 versions passed in Chromium. Off-season screenshots matched the original with fixed randomness and reduced motion.
 
+- **Task 13 fix 1** placed Momotarō’s brim on his headband and fitted both passenger hats inside their frames. The winter passenger train draws in front of the wires and the answer button avoids its window. All 20 off-season captures matched the previous revision pixel for pixel with fixed randomness and reduced motion.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.
