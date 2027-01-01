@@ -47,3 +47,4 @@
 - 2027-01-02 Task 18 suspended off-screen LOOPLINE runs, stepped street snow, cached idle train interiors and scheduled visible Kansai pins. Verified quiz and route continuity, footer snow and pixel parity across all 20 versions in both seasons.
 - 2027-01-02 Task 18 fix 1 kept whole-pixel snow and reduced headed Chrome winter mid-page gaps over 50 ms from 18 to zero across both widths, languages and palettes.
 - 2027-01-02 Task 19 enlarged the LOOPLINE map, added hold-to-repeat and limited the route and picker to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes and with reduced motion.
+- 2027-01-02 Task 20 restored the full LOOPLINE network in grey beyond the traveled line and kept labels and browsing limited to reached stations. All 20 Chromium versions passed at 0, 25 and 205 passes.

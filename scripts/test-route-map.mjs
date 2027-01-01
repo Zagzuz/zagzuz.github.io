@@ -1,7 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import route from '../route.json' with {type:'json'};
-import {bindPicker,prepareRoute,reachedStops,stationPicker} from '../route-map.js';
+import {bindPicker,drawMap,prepareRoute,reachedStops,stationPicker} from '../route-map.js';
+
+test('grey rails end at the first turn and never reappear on later laps',()=>{
+ const {progress}=prepareRoute(route);
+ const all=reachedStops(route,route.steps.length),end=all.length-1;
+ const xy=({x,y})=>[x,y];
+ for(const night of [false,true]){
+  for(const count of [0,1,25,all.length,all.length+1,205,2*end+1,2*end+2,10*end+43]){
+   const run={...progress(count),pickups:new Map()},stops=reachedStops(route,count);
+   const grey=night?'#92939e':'#b5b5bd',base='#4098ac',active='#72faff';
+   const lines=new Map();
+   const canvas={clientWidth:344,clientHeight:256,getContext:()=>ctx};
+   const ctx={canvas,save(){},restore(){},translate(){},fillRect(x,y){
+    if(![grey,base,active].includes(this.fillStyle))return;
+    if(!lines.has(this.fillStyle))lines.set(this.fillStyle,[]);
+    lines.get(this.fillStyle).push([x+1,y+1]);
+   }};
+   drawMap(canvas,route,run,stops,night);
+   const bounds=color=>{
+    const points=lines.get(color);
+    return points?[points[0],points.at(-1)]:[];
+   };
+   assert.deepEqual(bounds(grey),count<=end?[xy(stops.at(-1)),xy(all[end])]:[]);
+   assert.deepEqual(bounds(base),count>end+1?[xy(all[0]),xy(all[end])]:[]);
+   assert.deepEqual(bounds(active),count<2?[]:[xy(all[run.reverse?end:0]),xy(stops[run.current.index])]);
+  }
+ }
+});
 
 test('all outbound prefixes, return and later laps constrain every input',()=>{
  const {progress}=prepareRoute(route);

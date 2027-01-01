@@ -64,6 +64,8 @@ function driver(){
     };
     board.querySelector('.loop-map-button').click();
     map.fillRect=fill;
+    for(const button of mapDialog.querySelectorAll('.map-picker button'))
+     check(button.disabled,before===0,'single station arrows');
     const [unique,km,stations]=mapDialog.querySelectorAll('.map-progress span');
     const platesStat=mapDialog.querySelector('.map-plates');
     const [trip,turn]=mapDialog.querySelectorAll('.map-trip span');
@@ -120,6 +122,7 @@ function driver(){
    const slider=mapDialog.querySelector('canvas');
    check(slider.getAttribute('aria-valuenow'),'1','reset position');
    check(slider.getAttribute('aria-valuemax'),'1','reset maximum');
+   check(mapDialog.querySelectorAll('.map-picker button:disabled').length,2,'reset arrows');
    check(mapDialog.querySelector('.map-cities').childElementCount,0,'reset cities');
    check(mapDialog.querySelector('output').textContent,expected[0][lang],'reset marker');
    const [unique,km,passed]=mapDialog.querySelectorAll('.map-progress span');

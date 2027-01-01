@@ -68,9 +68,15 @@ Tasks 2–4 were published to `main` at `887bc13`.
 ## Task 19 · LOOPLINE route map
 
 - The dialog fills most of the phone screen and uses up to 1100 px by 85dvh on desktop. The map expands its pixel grid to match the available space.
-- Each run reveals only reached track, stations and city signs. Zero and one pass show the origin. From pass 168 onward the entire route remains visible, including during return laps. The header keeps the endpoints and totals.
+- The header keeps the endpoints and totals. The picker and city signs use only reached stations, with the origin available from the start.
 - Hold either picker button with a pointer, Enter or Space. The first step is immediate. Repetition starts after 350 ms, then speeds up from 120 to 50 ms.
 - Run `node --test scripts/test-route-*.mjs` and `node scripts/test-game-route.cjs` with the Task 14 setup. The 20-version Chromium checks and screenshots are in `personal-site-options/screens/task19/`.
+
+## Task 20 · Full LOOPLINE network
+
+- The map draws the full route outline and paints untraveled rails grey. The traveled line goes on top so shared sections keep their color. After 168 passes the entire network stays colored on every return and later lap.
+- At zero or one pass the map shows the origin marker, both arrows are disabled and the track is all grey. Only reached stations have hit targets and picker labels. The finish remains in the trip header.
+- The Task 19 tests now check track colors and arrow availability. See `personal-site-options/screens/task20/matrix.csv` for all 20 Chromium versions at 0, 25 and 205 passes.
 
 ## Next steps
 

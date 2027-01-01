@@ -101,7 +101,7 @@ function landscape(ctx,night,sx,sy){
  }
 }
 
-function drawMap(canvas,route,run,stops,night){
+export function drawMap(canvas,route,run,stops,night){
  const {current,reverse,stationCount,pickups}=run;
  const ctx=canvas.getContext('2d');
  // Expand the logical grid along the longer axis, keeping square pixels.
@@ -112,7 +112,7 @@ function drawMap(canvas,route,run,stops,night){
  const pixel=({x,y})=>({x:Math.round(x*sx),y:Math.round(y*sy)});
  landscape(ctx,night,sx,sy);
  stops=stops.map(s=>({...s,...pixel(s)}));
- const track=route.geometry.coordinates.slice(0,stops.at(-1).point+1).map(p=>pixel(project(p)));
+ const track=route.geometry.coordinates.map(p=>pixel(project(p)));
  const dot=(p,r,color)=>{ctx.fillStyle=color;ctx.fillRect(p.x-r,p.y-r,2*r+1,2*r+1);};
  function trace(from,to,r,color){
   let a=track[from];
@@ -124,9 +124,12 @@ function drawMap(canvas,route,run,stops,night){
    a=b;
   }
  }
- const end=track.length-1,ink='#100d2d';
- if(end){
-  trace(0,end,2,ink);
+ const end=track.length-1,reached=stops.at(-1).point;
+ // Paint traveled track last where a later leg retraces the same rails.
+ const ink='#100d2d';
+ trace(0,end,2,ink);
+ if(reached<end)trace(reached,end,1,night?'#92939e':'#b5b5bd');
+ if(reached){
   if(stationCount>route.steps.length)trace(0,end,1,'#4098ac');
   trace(reverse?end:0,current.point,1,'#72faff');
  }
@@ -220,6 +223,7 @@ export function showRouteMap(dialog,button,route,run){
  const [source,license]=dialog.querySelectorAll('a');
  const name=dialog.querySelector('output');
  const stops=reachedStops(route,stationCount);
+ prev.disabled=next.disabled=stops.length===1;
  dialog.querySelector('h2').textContent=button.textContent;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
  trip.textContent=stops[0][lang]+' → '+route.steps.at(-1)[lang];
