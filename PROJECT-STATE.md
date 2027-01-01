@@ -57,6 +57,13 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - The X billboard uses one torii painter for gaps of 176–255 px and 256 px or wider. Both sizes show a closed-mouth komainu on the left and an open-mouth one on the right. The wider gate adds lanterns and a sacred rope.
 - With the current portrait at 390 and 768 px, each stone guardian stands 66 CSS px tall on a 39 px pedestal. The scene stays still. The existing winter flag adds snow to the gate, carvings and plinths.
 
+## Task 18 · Animation performance
+
+- LOOPLINE suspends drawing and the run clock when the entire strip leaves the viewport. Returning resumes at the same jump, plate and boke time. Switching tabs still pauses play until the player taps. An open route map can show the railway through its backdrop.
+- Idle trains reuse opaque pixels at canvas resolution. Draw exposed edges against the live scenery to avoid rounding errors. Reset, resize, theme, language, winter and motion changes invalidate the cache. Play releases it.
+- Winter street snow moves one CSS pixel down per step over the same 15-second cycle. The Kansai pins follow 420 ms clock intervals while visible and stay lit under reduced motion.
+- Run `node scripts/test-game-visibility.cjs` with the same setup as the route browser test. It scrolls away for longer than a boke deadline, checks the frozen snapshot and draw count, then answers and reaches the next station. The local Task 18 report compares the three Chrome modes against `d0fa546` in `personal-site-options/screens/task18/`.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

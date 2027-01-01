@@ -357,7 +357,8 @@
     { x: 19, y: 11, c: '#ffb347' }, // Nara
     { x: 17, y: 13, c: '#b9ff8a' }, // south Osaka
   ];
-  function drawMap(t) {
+  const pinPeriod = 420;
+  function drawMap(phase) {
     ctx.clearRect(0, 0, W, H);
     const s = 2;
     const ox = Math.floor((W - 32 * s) / 2), oy = Math.floor((H - 22 * s) / 2);
@@ -371,7 +372,7 @@
     // bay
     ctx.fillStyle = '#1d3a5c';
     pins.forEach((p, i) => {
-      const on = reduced.matches ? true : (Math.floor(t / 420) + i) % 3 !== 0;
+      const on = reduced.matches || (phase + i) % 3 !== 0;
       const px = ox + p.x * s, py = oy + p.y * s;
       if (on) {
         ctx.fillStyle = p.c;
@@ -384,11 +385,27 @@
       }
     });
   }
-  let last = -1;
-  function loop(now) {
-    if (now - last > 120) { drawMap(now); last = now; }
-    if (!reduced.matches) requestAnimationFrame(loop);
+  let inView = false, pinTimer, lastPhase;
+  function syncPins() {
+    clearTimeout(pinTimer);
+    if (!inView || document.hidden) {
+      if (!reduced.matches) lastPhase = undefined;
+      return;
+    }
+    const now = performance.now();
+    const phase = reduced.matches ? -1 : Math.floor(now / pinPeriod) % 3;
+    if (phase !== lastPhase) {
+      drawMap(phase);
+      lastPhase = phase;
+    }
+    // Aim at the next clock boundary even after a late wake-up.
+    if (!reduced.matches) pinTimer = setTimeout(syncPins, Math.ceil(pinPeriod - now % pinPeriod));
   }
-  drawMap(0);
-  if (!reduced.matches) requestAnimationFrame(loop);
+  new IntersectionObserver(entries => {
+    const {intersectionRect} = entries[entries.length - 1];
+    inView = intersectionRect.width > 0 && intersectionRect.height > 0;
+    syncPins();
+  }, {threshold: [0, Number.EPSILON]}).observe(cv);
+  document.addEventListener('visibilitychange', syncPins);
+  reduced.addEventListener('change', syncPins);
 })();
