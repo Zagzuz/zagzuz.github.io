@@ -655,6 +655,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .billboard .label { font:900 1.45em/1 Consolas,"Courier New",monospace; color:#fff; }
 .billboard .value { color:#b9c8ff; font-size:1em; }
 .x-post { line-height:1.45; color:#f4f6ff; font-weight:500; }
+.short-portrait .x-post { max-width:max(5em, var(--photo-width)); text-wrap:balance; }
+.short-portrait.beside .x-post { max-width:5em; }
 .x-date { color:#afc1f7; font-size:max(.8125rem, .65em); }
 .x-media { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; justify-items:center; align-items:center; }
 .x-media:has(:only-child) { width:var(--photo-width); max-width:100%; justify-self:center; }
@@ -725,7 +727,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .scaffold { grid-column:1 / 7; grid-row:4; }
   .office { grid-column:7 / 13; grid-row:4; }
   .lane-c { grid-row:5; }
-  .lane-d { display:none; }
+  /* The last two shops share a row here. Use the clear upper lane. */
+  .lane-d { grid-row:1; }
+  .lane-d::before { content:none; }
 }
 @media (max-width:759px) {
   .lane-c { height:48px; }
@@ -867,8 +871,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .loop-choice-text > span { white-space:nowrap; }
 .loop-choice kbd { top:-6px; left:2px; border-radius:1px; }
 .loop-burst { top:31%; }
-.rail:has(.loop-event:not([hidden])) .strip-hud,
+.rail[data-state="running"]:has(.loop-event:not([hidden])) .strip-hud,
 .rail[data-state="over"] .strip-hud { visibility:hidden; }
+.rail[data-state="paused"] .loop-event { visibility:hidden; }
+.rail[data-state="paused"] .strip-hud { max-width:calc(100% - 20px); white-space:normal; bottom:auto; top:4px; }
 
 @media (max-width:759px) {
  .loop-boke { margin-left:auto; margin-right:auto; }
@@ -989,16 +995,13 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 
 /* Distant roofs behind the overhead wires */
-.scenery { display:none; }
-@media (min-width:760px) {
-  .scenery { display:block; position:absolute; inset:0; pointer-events:none; z-index:0; }
-  .scenery i { position:absolute; display:block; }
-  .far-block { bottom:auto; top:18px; background:var(--far); opacity:.55; }
-  .fb1 { left:2%; width:9%; height:28px; }
-  .fb2 { left:18%; width:7%; height:36px; background:var(--far2); }
-  .fb3 { right:16%; width:8%; height:32px; }
-  .fb4 { right:3%; width:10%; height:24px; background:var(--far2); }
-}
+.scenery { position:absolute; inset:0; pointer-events:none; z-index:0; }
+.scenery i { position:absolute; display:block; }
+.far-block { top:18px; background:var(--far); opacity:.55; }
+.fb1 { left:2%; width:9%; height:28px; }
+.fb2 { left:18%; width:7%; height:36px; background:var(--far2); }
+.fb3 { right:16%; width:8%; height:32px; }
+.fb4 { right:3%; width:10%; height:24px; background:var(--far2); }
 @media (prefers-color-scheme:light) {
   .far-block { opacity:.42; }
 }
@@ -1020,7 +1023,13 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   gap:clamp(16px, 5vw - 32px, 72px); padding:18px 16px 12px; }
 .ground .lamp { left:auto; right:2%; }
 .ground .cat { right:calc(2% + 40px); bottom:10px; }
-@media (max-width:1439px) { .ground > i { display:none; } }
+/* At 1280 the right margin beside LINE is 64px. Below that, keep
+   the cat and lamp in lane B only, clear of the contacts and fight. */
+@media (min-width:1280px) and (max-width:1439px) {
+  .ground .lamp { right:12px; }
+  .ground .cat { right:33px; bottom:14px; }
+}
+@media (max-width:1279px) { .ground > i { display:none; } }
 .tale { pointer-events:none; image-rendering:pixelated; justify-self:center; }
 @media (max-width:959px) {
   .tale { max-width:378px; max-height:186px; }

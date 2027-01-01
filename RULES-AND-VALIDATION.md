@@ -1,5 +1,14 @@
 # Rules and validation
 
+## Versions
+
+- Site languages — Japanese (JA) and English (EN).
+- Site widths — phone 390, tablet 768, desktop 1280, 1440 and 1920 CSS px.
+- Site themes — light (dusk) and dark (night).
+- Future meishi — front and back.
+
+Land every change in all versions in the same task. A missing version fails the check. Keep content, features, links and interactions equivalent. Layouts can stack, artwork can scale and decorative props can thin out where space is tight. Include both meishi sides once they exist.
+
 ## Keep the site personal
 
 People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md). Keep the copy short and personal. Leave out company names and company titles. Keep the occupation Ruslan approved in the intro, “仕事：ソフトウェアエンジニア” in JA and “Job: Software engineer” in EN. Never invent facts or metrics.
@@ -8,7 +17,7 @@ People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md
 - Start in Japanese at `/`. Show only カラバリン・ルスラン in JA and only Ruslan Karabalin after switching to EN. Never display both names together. The glowing sign contains the name alone.
 - Keep butai on the scaffold as coming soon, with no link.
 - Maintain the three recent watches manually in `data.json` with `films.source` set to `override`. Letterboxd blocks automated access to the watched list. Keep each poster, year, `title_ja`, `title_en`, `filmarks` and `letterboxd` together. JA posters open Filmarks and EN posters open Letterboxd.
-- The supervising bot runs “Site X widget refresh” on Mondays around 09:00 (Asia/Almaty), separately from the daily refresh. It checks @zagzuz and uses Codex to update the `x` entry in `data.json` only when there is a newer original post.
+- The supervising bot runs “Site X widget refresh” on Mondays around 09:00 (Asia/Almaty), separately from the daily refresh. It checks @zagzuz and uses Codex to update the `x` entry in `data.json` only when there is a newer original post. Update the original `text` and its translation (`text_en` or `text_ja`) together.
 - Exclude this site from the GitHub terminal.
 
 ## Preserve the Osaka street
@@ -21,10 +30,10 @@ For UI work follow the shared `deslop-ui` skill at `/home/box/agent-data/workflo
 
 ## Validate site changes
 
-1. From the repo root run `python -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/` in Playwright Chromium. Use fresh contexts with viewport widths **390, 1280 and 1920** CSS pixels and `colorScheme` set to **light** and **dark**. Check default JA, click `#language` for EN and verify the switch back. Cover all 12 width, theme and language combinations.
+1. From the repo root run `python -m http.server 8000 --bind 127.0.0.1`. Open `http://127.0.0.1:8000/` in Playwright Chromium. Use fresh contexts for every width and `colorScheme` in [Versions](#versions). Check default JA, click `#language` for EN and verify the switch back. Record all 20 combinations in a feature matrix.
 2. Wait for widget data, images and fonts. Check the visible name, localized text, links and unlinked butai. Verify `document.documentElement.scrollWidth <= innerWidth`, inspect for overlaps and confirm decorations leave links and game controls clickable. Check the console for errors and ResizeObserver loops.
 3. Hover and keyboard-focus each poster, then emulate touch and hold for 450 ms. Verify localized title/year, accessible names, ordinary tap navigation and the destination host. Smoke-test LOOPLINE. Repeat motion checks with `reducedMotion: 'reduce'` and verify a still Momotaro standoff. For animation changes check off-screen and hidden-tab pauses and the loop boundary.
-4. For adaptive layout changes also check 768 and 1440 px. Exercise short and long text-only posts, a landscape photo and the current portrait using local fixtures. Keep fixtures out of commits.
+4. For adaptive layout changes exercise short and long text-only posts, a landscape photo and the current portrait using local fixtures. Keep fixtures out of commits.
 5. Save Playwright screenshots outside the repo in `C:\Users\heckf\Documents\personal-site-options\screens\taskN\`, replacing N with the task number. Identify width, language, theme and interaction in filenames.
 
 ## Check and deliver on dev

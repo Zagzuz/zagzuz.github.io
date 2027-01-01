@@ -1,4 +1,4 @@
-# Project state · 2027-01-01
+# Project state · 2027-01-02
 
 Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, often through a meishi QR code. The root opens in Japanese with an English toggle. The system color scheme selects dusk or night.
 
@@ -22,6 +22,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 5** documented [Ruslan’s approved occupation and the weekly X routine](RULES-AND-VALIDATION.md#keep-the-site-personal). Keep the bilingual “Software engineer” intro. The supervising bot checks @zagzuz weekly and uses Codex for updates.
 - **Task 6** sized the cinema and X billboard to their content. At 1920 px the current portrait measures 203 × 360 px. The contacts share the pavement with the fight. Below 680 px the fight sits under both contacts. Chromium checks covered 390, 768, 1280, 1440 and 1920 px in both languages and themes.
 - **Task 6 follow-up** removed the minimum text width for side-by-side X posts. The gap and inner padding are each 12 px. With the ski post, the frame narrowed from 397.1 to 334.3 px at 1280 and from 468.4 to 380.5 px at 1920. The photo stayed the same size at both widths.
+- **Task 7** made the [20 site versions](RULES-AND-VALIDATION.md#versions) a required check on every change. Keep each original X post with its translation. Short portrait captions wrap so the same scenery fits in JA and EN. Narrow layouts keep the cat and lamp in the lane and omit the duplicate pair beside LINE. LOOPLINE uses localized station names, scores and feedback. Releasing a mouse outside the railway now ends the hold, as on touch.
 
 ## Next steps
 

@@ -9,7 +9,14 @@ const chars = [
  {id:'frog', ja:'かえる', en:'frog'},
  {id:'momo', ja:'桃太郎', en:'Momotarō'}
 ];
-const stations=['大阪','天満','桜ノ宮','京橋','大阪城公園','森ノ宮','玉造','鶴橋','桃谷','寺田町','天王寺','新今宮','今宮','芦原橋','大正','弁天町','西九条','野田','福島'];
+const stations=[
+ ['大阪','Osaka'],['天満','Temma'],['桜ノ宮','Sakuranomiya'],['京橋','Kyobashi'],
+ ['大阪城公園','Osakajokoen'],['森ノ宮','Morinomiya'],['玉造','Tamatsukuri'],
+ ['鶴橋','Tsuruhashi'],['桃谷','Momodani'],['寺田町','Teradacho'],['天王寺','Tennoji'],
+ ['新今宮','Shin-Imamiya'],['今宮','Imamiya'],['芦原橋','Ashiharabashi'],['大正','Taisho'],
+ ['弁天町','Bentencho'],['西九条','Nishikujo'],['野田','Noda'],['福島','Fukushima']
+];
+function stationName(index){return tr(...stations[index%stations.length]);}
 const pal={k:'#211c24',b:'#98633e',d:'#56382e',c:'#f3dfb5',h:'#e7c77b',s:'#f6d2aa',r:'#d94b38',y:'#e8b84f',p:'#f3a2a5',m:'#8b3e35',g:'#5cb85c',G:'#2f7d3a',l:'#b9e08a'};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -139,8 +146,7 @@ function spawnTrain(x,initial=false){
 }
 let nextX=0;
 function addPlate(x,lift){
- const name=stations[nextPlate%stations.length];nextPlate++;
- plates.push({x,name,lift,got:false});
+ plates.push({x,station:nextPlate++,lift,got:false});
 }
 function fillTrack(){
  while(nextX<W+100)nextX=spawnTrain(nextX);
@@ -420,12 +426,14 @@ function startBoke(){
  renderBoke();
  return true;
 }
-function showBurst(text,sub,kind){
- burst={time:0,life:kind==='good'?1.25:1};
- burstBox.textContent='';burstBox.hidden=false;burstBox.dataset.kind=kind;
- const a=el('strong','',burstBox);a.textContent=text;
- if(sub){const b=el('small','',burstBox);b.textContent=sub;}
- burstBox.classList.remove('play');void burstBox.offsetWidth;burstBox.classList.add('play');
+function renderBurst(){
+ const {result,line,points}=burst;
+ const good=result==='good';
+ burstBox.textContent='';burstBox.hidden=false;burstBox.dataset.kind=good?'good':'miss';
+ el('strong','',burstBox).textContent=good?tr('ツッコミ成功！','Nice tsukkomi!'):
+  result==='timeout'?tr('タイムアップ','Time up'):tr('惜しい！','Not quite');
+ el('small','',burstBox).textContent=good?'+'+points:
+  tr('正解：'+line.tsukkomi,'Answer: '+(line.tsukkomi_en||line.tsukkomi));
 }
 function answer(){
  if(!event||state!=='running')return;
@@ -433,16 +441,16 @@ function answer(){
 }
 function endBoke(result){
  if(!event)return;
- const l=event.line;
+ burst={result,line:event.line,time:0,life:result==='good'?1.25:1};
  event=null;eventBox.hidden=true;
  if(result==='good'){
   hits++;addCombo();
-  const pts=300+Math.min(combo,5)*20;bonus+=pts;
-  showBurst('ツッコミ成功！','+'+pts,'good');
+  burst.points=300+Math.min(combo,5)*20;bonus+=burst.points;
  }else{
   combo=0;
-  showBurst(result==='timeout'?tr('タイムアップ','Time up'):tr('惜しい！','Not quite'),tr('正解：','Answer: ')+l.tsukkomi,'miss');
  }
+ renderBurst();
+ burstBox.classList.remove('play');void burstBox.offsetWidth;burstBox.classList.add('play');
  nextBoke=rand(15,25);
  hudText();
 }
@@ -552,7 +560,8 @@ function renderBoard(){
  const title=el('strong','',head);title.textContent=tr('終着','End of run');
  const st=el('span','',head);
  const idx=stationIndex();
- st.textContent=stations[idx%stations.length]+(idx>=stations.length?' · '+Math.floor(idx/stations.length)+tr('周',' lap'):'');
+ const laps=Math.floor(idx/stations.length);
+ st.textContent=stationName(idx)+(laps?' · '+laps+tr('周',laps===1?' lap':' laps'):'');
  const close=el('button','loop-board-close',head);
  close.type='button';
  close.textContent='×';
@@ -830,13 +839,14 @@ function drawStartLights(phase){
 function drawPlate(p){
  ctx.font='700 '+Math.max(6.5,11/S)+'px "BIZ UDGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  ctx.textAlign='center';ctx.textBaseline='middle';
- const tw=ctx.measureText(p.name).width;
+ const name=stationName(p.station);
+ const tw=ctx.measureText(name).width;
  const w=tw+7,h=Math.max(10,16/S);
  const cy=roof()-16*u-p.lift;
  rect(p.x-w/2-.7,cy-h/2-.7,w+1.4,h+1.4,'#211c32');
  rect(p.x-w/2,cy-h/2,w,h,'#f4f1e6');
  rect(p.x-w/2,cy-h/2,w,1.6,'#e87532');
- ctx.fillStyle='#1d1a33';ctx.fillText(p.name,p.x,cy+.8);
+ ctx.fillStyle='#1d1a33';ctx.fillText(name,p.x,cy+.8);
 }
 
 const streaks=Array.from({length:18},(_,i)=>({x:hash(i,3),y:hash(i,7),len:.4+hash(i,11)}));
@@ -905,13 +915,14 @@ function hudText(){
  let s;
  if(state==='idle')s='<span class="dollar">$</span> play <span class="hint">▸ '+tr('タップで屋根をジャンプ','tap to hop train roofs')+'</span>';
  else{
-  s=name+' '+scoreNow()+' <span class="hint">/ best '+Math.max(bests.score,scoreNow())+'</span>';
-  if(combo>=2&&state!=='over')s+=' <span class="hint"> · '+combo+' combo</span>';
+  s=name+' '+scoreNow()+' <span class="hint">/ '+tr('ベスト','best')+' '+Math.max(bests.score,scoreNow())+'</span>';
+  if(combo>=2&&state!=='over')s+=' <span class="hint"> · '+combo+tr('コンボ',' combo')+'</span>';
   if(state==='paused')s+=' <span class="retry">‖ '+tr('一時停止・タップで再開','paused · tap to resume')+'</span>';
  }
  if(hud.innerHTML!==s)hud.innerHTML=s;
  const label=state==='idle'?tr('あそぶ：タップで列車の屋根をジャンプ','Play: tap to hop between train roofs'):
-  name+' '+scoreNow()+(state==='over'?tr('。タップでもう一回','. Tap to retry'):'');
+  name+' '+scoreNow()+(state==='over'?tr('。タップでもう一回','. Tap to retry'):
+   state==='paused'?tr('。一時停止・タップで再開','. Paused. Tap to resume'):'');
  if(strip.getAttribute('aria-label')!==label)strip.setAttribute('aria-label',label);
 }
 
@@ -955,18 +966,14 @@ function action(){
 }
 
 function tapSurface(surface){
- let down=null;
  surface.addEventListener('pointerdown',e=>{
-  down={x:e.clientX,y:e.clientY,id:e.pointerId};
+  if(e.button!==0||!e.isPrimary)return;
+  // Keep the release even when a mouse leaves the strip during a jump.
+  surface.setPointerCapture(e.pointerId);
   e.stopPropagation();
   action();
  });
- surface.addEventListener('pointerup',e=>{
-  if(!down||down.id!==e.pointerId)return;
-  down=null;
-  releaseJump();
- });
- surface.addEventListener('pointercancel',()=>{down=null;releaseJump();});
+ surface.addEventListener('lostpointercapture',releaseJump);
 }
 tapSurface(strip);tapSurface(board);
 
@@ -1000,13 +1007,14 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',e=>cutPageJump(e.pointerId));
 strip.addEventListener('click',e=>{if(e.detail===0)action();});
 strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(event&&state==='running')return;action();}});
-strip.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')releaseJump();});
+strip.addEventListener('keyup',e=>{if(e.key==='Enter')releaseJump();});
 
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const a=document.activeElement;
  const editing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable);
  if(editing)return;
+ if(a&&a.closest('a,button')&&e.key==='Enter')return;
  if(event&&state==='running'&&(e.key==='Enter'||e.code==='Digit1'||e.code==='Numpad1'||e.key==='1')){
   e.preventDefault();
   if(!e.repeat)answer();
@@ -1038,6 +1046,8 @@ darkQuery.addEventListener('change',()=>{syncScene();draw();});
 new MutationObserver(()=>{
  hudText();renderBoard();
  if(event)renderBoke();
+ if(burst)renderBurst();
+ draw();
 }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 
 rail.classList.add('loopline');
@@ -1048,7 +1058,7 @@ window.OsakaGame={
   mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
   y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
   collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),bodyW:bodyW(),
-  trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(p=>({...p})),
+  trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(({station,...p})=>({...p,name:stationName(station)})),
   event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null
  })
 };

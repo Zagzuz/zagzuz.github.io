@@ -4,7 +4,7 @@
 
   const LETTERBOXD = 'https://boxd.it/6rS0X';
   const FILMARKS = 'https://filmarks.com/users/userioFZmfK075R';
-  let filmData = null;
+  let widgetData = null;
 
   function filmTitle(item) {
     const en = document.documentElement.lang === 'en';
@@ -128,7 +128,6 @@
   window.addEventListener('blur', dismissPopup);
 
   function film(data) {
-    filmData = data;
     const pack = filmItems(data);
     const items = pack.placeholder ? [] : pack.items.filter((item) => item && (item.title || item.title_ja || item.title_en));
     document.querySelector('.cinema').classList.toggle('is-empty', !items.length);
@@ -177,6 +176,8 @@
     const portrait = ratio > 0 && ratio < .8;
     const canPair = available >= 520 && ratio > 0 && ratio <= 1.25;
     const short = [...$('x-post').textContent].length <= 40;
+    // Wrap a short caption before it displaces the scenery beside a portrait.
+    board.classList.toggle('short-portrait', portrait && short);
     const start = !photos.length ? (short ? 380 : 485) : portrait ? 520 : 640;
     const limit = Math.min(720, Math.round(start * 1.15));
 
@@ -250,11 +251,18 @@
   observer.observe(theater);
   document.fonts.ready.then(scheduleBoard);
 
+  function xText(x) {
+    if (!x || typeof x.text !== 'string') return;
+    const translation = x['text_' + document.documentElement.lang];
+    const text = typeof translation === 'string' && translation.trim() ? translation : x.text;
+    const p = $('x-post');
+    p.textContent = text.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g, ' ').trim() || text.trim();
+    p.hidden = !p.textContent;
+  }
+
   function xpost(x) {
     if (!x || typeof x.text !== 'string') return;
-    const p = $('x-post');
-    p.textContent = x.text.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g, ' ').trim() || x.text.trim();
-    p.hidden = !p.textContent;
+    xText(x);
     if (typeof x.date === 'string' && x.date) {
       const d = $('x-date');
       d.textContent = x.date;
@@ -298,13 +306,19 @@
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
       if (!d) return;
+      widgetData = d;
       film(d);
       github(d.github);
       xpost(d.x);
     })
     .catch(() => {});
 
-  new MutationObserver(() => { if (filmData) film(filmData); scheduleBoard(); })
+  new MutationObserver(() => {
+    if (!widgetData) return;
+    film(widgetData);
+    xText(widgetData.x);
+    scheduleBoard();
+  })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   // say hi: open the mail client with the typed text as the body
@@ -312,7 +326,8 @@
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('sayhi-text').value.trim();
-    const href = 'mailto:heckfynook@gmail.com?subject=' + encodeURIComponent('Hello from your site') +
+    const subject = document.documentElement.lang === 'en' ? 'Hello from your site' : 'サイトからこんにちは';
+    const href = form.action + '?subject=' + encodeURIComponent(subject) +
       (text ? '&body=' + encodeURIComponent(text) : '');
     const box = form.closest('.postwidget');
     if (!reduced.matches) {
