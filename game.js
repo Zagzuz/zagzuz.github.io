@@ -1,4 +1,5 @@
 import {prepareRoute,showRouteMap} from './route-map.js';
+import {multiplier} from './pace.js';
 
 export function init(source){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
@@ -38,7 +39,7 @@ function stationAt(ordinal){
  return {ja:number,en:number};
 }
 function stationName(step){return step[i18n.lang];}
-let stationCount=0;
+let stationCount=0,lastPass=0;
 const pickups=new Map();
 function currentStation(){return stationAt(Math.max(0,stationCount-1));}
 const pal={k:'#211c24',b:'#98633e',d:'#56382e',c:'#f3dfb5',h:'#e7c77b',s:'#f6d2aa',r:'#d94b38',y:'#e8b84f',p:'#f3a2a5',m:'#8b3e35',g:'#5cb85c',G:'#2f7d3a',l:'#b9e08a'};
@@ -102,12 +103,8 @@ function baseSpeed(){
  const css=cssW<760?clamp(cssW*.64,210,300):clamp(300+(cssW-760)*.30,300,560);
  return css/S;
 }
-// Continue along the tangent at 72 s: same opening and acceleration at
-// the join, then about another 0.10 times starting speed per minute.
-const rampTime=72,remaining=.8*Math.exp(-rampTime/24);
 function ramp(){
- if(elapsed<=rampTime)return 1+.8*(1-Math.exp(-elapsed/24));
- return 1.8-remaining+(elapsed-rampTime)*(remaining/24);
+ return multiplier(elapsed,stationCount,elapsed-lastPass);
 }
 function targetSpeed(){return baseSpeed()*ramp();}
 function scoreNow(){return Math.floor(dist/25)+bonus;}
@@ -176,16 +173,19 @@ function spawnTrain(x,initial=false){
  // at least .66 s of roof per train, even at arbitrarily high speed.
  const k=initial?u:u*Math.pow(Math.min(ramp(),1.8),.72);
  const spd=targetSpeed();
+ const reach=92*k,air=jumpAir(spd,reach);
+ // Reserve a landing and another takeoff, including an optional hop for
+ // the raised mid-roof plate. The artwork limit never limits roof length.
+ const roofTime=Math.max(.72,air*(id%6===3?2.5:1.65));
  const cars=[];
  let w=0;
  for(let i=0;i<count;i++){
-  const cw=Math.max(rand(34,48)*k, spd*rand(.22,.30));
+  const cw=Math.max(rand(34,48)*k, spd*rand(.22,.30),spd*roofTime/count);
   cars.push(cw);
   w+=cw;
  }
- const reach=92*k;
  trains.push({x,w,id,k,cars,reach});
- const gap=makeGap(spd,jumpAir(spd,reach),initial?'medium':null);
+ const gap=makeGap(spd,air,initial?'medium':null);
  if(initial){
   addPlate(x+w*.42,0);
  }else if(id%2===0){
@@ -207,7 +207,7 @@ function fillTrack(){
 function resetWorld(){
  idleTrains=null;
  trains=[];plates=[];particles=[];stationCount=0;pickups.clear();trainSerial=0;gapSerial=0;
- elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
+ elapsed=0;lastPass=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
  fillTrack();
  // Start near the middle of the first car, not at its end.
@@ -258,24 +258,11 @@ function makeGap(spd,air,force){
  // 30% overlap forgives about 0.4 body-widths across a gap, so keep every
  // gap wider than that. A run must still jump.
  const minGap=Math.max(spd*fallT+9*u, bodyW()*.45+8*u);
- // Budget for the softened apex and the shorter rise of a tap.
- const full=spd*air*1.02;
- const tap=full*.80;
+ // Reserve at least 90 ms for an early takeoff, including integration error.
+ const maxGap=spd*(air-.11);
  const kind=force||(['short','medium','wide','medium'][gapSerial++%4]);
- let lo,hi;
- if(kind==='short'){
-  lo=minGap;
-  hi=Math.max(lo+2*u, Math.min(tap*.78, full*.62));
- }else if(kind==='wide'){
-  lo=Math.max(minGap+4*u, tap*1.06);
-  hi=Math.max(lo+2*u, full*.90);
- }else{
-  lo=Math.max(minGap+2*u, tap*.84);
-  hi=Math.max(lo+2*u, Math.min(tap*.98, full*.78));
- }
- // Leave takeoff room even at the .44 s air-time floor.
- hi=Math.min(hi,full*.92);
- return rand(Math.min(lo,hi),hi);
+ const fraction=kind==='short'?rand(0,.46):kind==='wide'?rand(.9,1):rand(.56,.82);
+ return minGap+(maxGap-minGap)*fraction;
 }
 
 function resize(){
@@ -604,6 +591,7 @@ function update(dt){
    p.missed=true;combo=0;
   }else continue;
   stationCount++;
+  lastPass=elapsed;
  }
  plates=plates.filter(p=>p.x>-60&&!p.got);
  updateFx(dt);

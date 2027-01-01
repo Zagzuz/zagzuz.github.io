@@ -11,6 +11,8 @@ const messages = require('../i18n.js');
 // Like test-game-route, drive real physics in the test browser only.
 // Start and jump through the UI before advancing to the results screen.
 function advance() {
+  const speeds=[0,10,30,60,90,120,180].map(t=>multiplier(t));
+  if(speeds.join()!=='1,1,2,4,6,8,12'||ramp()!==1)throw Error('LOOPLINE pace');
   for (let i = 0; stationCount < 4 && i < 1800 && state === 'running'; i++) {
     const train = grounded && supportAt(center());
     if (train && train.x + train.w - center() <= targetSpeed() * .036) jump();
