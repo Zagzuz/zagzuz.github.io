@@ -111,37 +111,135 @@
     });
   }
 
+  const plot = document.querySelector('.billboard');
+  const theater = document.querySelector('.theater');
+  const board = plot.querySelector('.board');
+  const media = board.querySelector('.x-media');
+  let frame = 0;
+
+  // Measure all variants in one isolated batch. Stand-ins reserve the same
+  // aspect ratios as the photos without fetching a second set of images.
+  function fitBoard() {
+    frame = 0;
+    const available = plot.getBoundingClientRect().width;
+    const target = theater.offsetHeight - plot.querySelector('.legs').offsetHeight;
+    const photos = [...media.children];
+    const ratio = photos.length === 1 ? Number(photos[0].style.getPropertyValue('--ratio')) : 0;
+    const portrait = ratio > 0 && ratio < .8;
+    const canPair = available >= 520 && ratio > 0 && ratio <= 1.25;
+    const short = [...$('x-post').textContent].length <= 40;
+    const start = !photos.length ? (short ? 380 : 485) : portrait ? 520 : 640;
+    const limit = Math.min(720, Math.round(start * 1.15));
+
+    const probes = document.createElement('div');
+    probes.className = 'probes';
+    probes.setAttribute('aria-hidden', 'true');
+    const variants = [];
+    for (const beside of canPair ? [false, true] : [false]) {
+      for (const width of new Set([Math.min(start, available), Math.min(limit, available)])) {
+        const panel = board.cloneNode(false);
+        panel.classList.toggle('beside', beside);
+        panel.style.width = width + 'px';
+        const copy = board.firstElementChild.cloneNode(true);
+        copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        const pictures = media.cloneNode(false);
+        for (const photo of photos) {
+          const box = document.createElement('span');
+          box.className = 'x-photo';
+          box.style.cssText = photo.style.cssText;
+          pictures.append(box);
+        }
+        panel.append(copy, pictures);
+        probes.append(panel);
+        variants.push({ panel, copy, pictures, width, beside });
+      }
+    }
+    plot.append(probes);
+    const layouts = new Map();
+    for (const variant of variants) {
+      const { panel, copy, pictures, beside } = variant;
+      variant.area = [...pictures.children].reduce((sum, box) => sum + box.offsetWidth * box.offsetHeight, 0);
+      variant.textHeight = copy.querySelector('.x-post').offsetHeight;
+      // Extra row height is more expensive than space already available
+      // beside the theater. Keep portraits side by side when readable.
+      variant.cost = panel.offsetHeight + Math.max(0, panel.offsetHeight - target)
+        + (portrait && !beside ? 80 : 0);
+      const smaller = layouts.get(beside);
+      if (!smaller || variant.area >= smaller.area * 1.1 && variant.area > 0 ||
+          variant.textHeight < smaller.textHeight || ratio > 2.2) layouts.set(beside, variant);
+    }
+    probes.remove();
+    const stacked = layouts.get(false);
+    const paired = layouts.get(true);
+    const best = paired && paired.cost < stacked.cost && paired.area >= stacked.area * .9 ? paired : stacked;
+    const link = $('x-link');
+    const width = best.width + 'px';
+    if (link.style.getPropertyValue('--width') !== width) link.style.setProperty('--width', width);
+    board.classList.toggle('beside', best.beside);
+  }
+
+  function scheduleBoard() {
+    if (!frame) frame = requestAnimationFrame(fitBoard);
+  }
+
+  // Ignore row-height changes caused by the board itself.
+  let lastWidth;
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === theater) scheduleBoard();
+      else if (lastWidth !== entry.contentRect.width) {
+        lastWidth = entry.contentRect.width;
+        scheduleBoard();
+      }
+    }
+  });
+  observer.observe(plot);
+  observer.observe(theater);
+  document.fonts.ready.then(scheduleBoard);
+
   function xpost(x) {
-    if (!x || typeof x.text !== 'string' || !x.text.trim()) return; // handle-only fallback
+    if (!x || typeof x.text !== 'string') return;
     const p = $('x-post');
-    let t = x.text.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g, ' ').trim();
-    if (t.length > 90) t = t.slice(0, 88).trimEnd() + '…';
-    p.textContent = t || x.text.trim();
-    p.hidden = false;
+    p.textContent = x.text.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g, ' ').trim() || x.text.trim();
+    p.hidden = !p.textContent;
     if (typeof x.date === 'string' && x.date) {
       const d = $('x-date');
       d.textContent = x.date;
       d.hidden = false;
     }
     if (typeof x.url === 'string' && /^https:\/\/(x|twitter)\.com\//.test(x.url)) $('x-link').href = x.url;
-    const photo = $('x-photo');
-    const board = photo && photo.closest('.board');
-    if (photo && typeof x.image === 'string' && /^https:\/\/pbs\.twimg\.com\//.test(x.image)) {
+
+    const images = Array.isArray(x.images) ? x.images : [x.image];
+    function updateMedia() {
+      media.hidden = !media.childElementCount;
+      const first = media.firstElementChild;
+      if (first) {
+        first.id = 'x-photo';
+        const ratio = first.style.getPropertyValue('--ratio');
+        board.style.setProperty('--photo-width', 'calc(var(--cap) * ' + ratio + ')');
+      }
+      scheduleBoard();
+    }
+    for (const src of images.slice(0, 4)) {
+      if (typeof src !== 'string' || !/^https:\/\/pbs\.twimg\.com\//.test(src)) continue;
+      const photo = new Image();
+      photo.className = 'x-photo';
+      photo.alt = '';
+      photo.style.setProperty('--ratio', images.length === 1 ? 676 / 1200 : 1);
       photo.onload = () => {
-        photo.hidden = false;
-        if (board) board.classList.add('has-photo');
+        photo.style.setProperty('--ratio', photo.naturalWidth / photo.naturalHeight);
+        updateMedia();
       };
       photo.onerror = () => {
-        photo.hidden = true;
-        photo.removeAttribute('src');
-        if (board) board.classList.remove('has-photo');
+        photo.remove();
+        updateMedia();
       };
-      photo.src = x.image;
-    } else if (photo) {
-      photo.hidden = true;
-      if (board) board.classList.remove('has-photo');
+      media.append(photo);
+      photo.src = src;
     }
+    updateMedia();
   }
+
 
   fetch('data.json', { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
@@ -153,7 +251,7 @@
     })
     .catch(() => {});
 
-  new MutationObserver(() => { if (filmData) film(filmData); })
+  new MutationObserver(() => { if (filmData) film(filmData); scheduleBoard(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   // say hi: open the mail client with the typed text as the body

@@ -55,46 +55,43 @@
       <div class="town">
         <div class="scenery" aria-hidden="true">
           <i class="far-block fb1"></i><i class="far-block fb2"></i><i class="far-block fb3"></i><i class="far-block fb4"></i>
-          <i class="rowhouse rh1"></i><i class="rowhouse rh2"></i>
-          <i class="shopfront sf1"></i><i class="shopfront sf2"></i>
-          <i class="pole p1"></i><i class="pole p2"></i><i class="pole p3"></i>
-          <i class="plant pl1"></i><i class="plant pl2"></i><i class="plant pl3"></i>
-          <i class="bike bk1"></i><i class="vend vm1"></i>
         </div>
         <div class="lane lane-a" aria-hidden="true"></div>
 
         <div class="shop cinema">
-          <div class="house">
-            <span class="theater-roof" aria-hidden="true"></span>
-            <div class="marquee">
-              <span class="bulbs" aria-hidden="true"></span>
-              <span class="label"><span class="ja">最近観た</span><span class="en">Recently watched</span></span>
-              <span class="bulbs" aria-hidden="true"></span>
-            </div>
-            <div class="facade">
-              <a class="film-lead" id="film-lead" href="https://filmarks.com/users/userioFZmfK075R" rel="me">
-                <span class="posterframe">
-                  <img class="poster" id="poster" src="assets/film-placeholder.svg" alt="" hidden>
+          <div class="theater">
+            <div class="house">
+              <span class="theater-roof" aria-hidden="true"></span>
+              <div class="marquee">
+                <span class="bulbs" aria-hidden="true"></span>
+                <span class="label"><span class="ja">最近観た</span><span class="en">Recently watched</span></span>
+                <span class="bulbs" aria-hidden="true"></span>
+              </div>
+              <div class="facade">
+                <a class="film-lead" id="film-lead" href="https://filmarks.com/users/userioFZmfK075R" rel="me">
+                  <span class="posterframe">
+                    <img class="poster" id="poster" src="assets/film-placeholder.svg" alt="" hidden>
+                  </span>
+                </a>
+                <span class="film-side">
+                  <a class="film-mini" id="film-2" href="https://filmarks.com/users/userioFZmfK075R" hidden>
+                    <img class="poster poster-sm" id="poster-2" src="assets/film-placeholder.svg" alt="">
+                  </a>
+                  <a class="film-mini" id="film-3" href="https://filmarks.com/users/userioFZmfK075R" hidden>
+                    <img class="poster poster-sm" id="poster-3" src="assets/film-placeholder.svg" alt="">
+                  </a>
                 </span>
+              </div>
+              <a class="film-caption" id="film-caption" href="https://filmarks.com/users/userioFZmfK075R" rel="me">
+                <span class="value" id="film">Letterboxd</span>
               </a>
-              <span class="film-side">
-                <a class="film-mini" id="film-2" href="https://filmarks.com/users/userioFZmfK075R" hidden>
-                  <img class="poster poster-sm" id="poster-2" src="assets/film-placeholder.svg" alt="">
-                </a>
-                <a class="film-mini" id="film-3" href="https://filmarks.com/users/userioFZmfK075R" hidden>
-                  <img class="poster poster-sm" id="poster-3" src="assets/film-placeholder.svg" alt="">
-                </a>
-              </span>
+              <span class="step" aria-hidden="true"></span>
             </div>
-            <a class="film-caption" id="film-caption" href="https://filmarks.com/users/userioFZmfK075R" rel="me">
-              <span class="value" id="film">Letterboxd</span>
-            </a>
-            <span class="step" aria-hidden="true"></span>
+            <p class="film-links">
+              <a class="letterboxd" href="https://boxd.it/6rS0X" rel="me">Letterboxd</a>
+              <a class="filmarks" href="https://filmarks.com/users/userioFZmfK075R" rel="me">Filmarks</a>
+            </p>
           </div>
-          <p class="film-links">
-            <a class="letterboxd" href="https://boxd.it/6rS0X" rel="me">Letterboxd</a>
-            <a class="filmarks" href="https://filmarks.com/users/userioFZmfK075R" rel="me">Filmarks</a>
-          </p>
         </div>
 
         <div class="lane lane-b" aria-hidden="true"><i class="lamp"></i><i class="cat"></i></div>
@@ -137,11 +134,12 @@
         <div class="shop billboard">
           <a href="https://x.com/zagzuz" rel="me" id="x-link">
             <span class="board">
-              <span class="label">X</span>
-              <span class="value">@zagzuz</span>
-              <span class="x-post" id="x-post" hidden></span>
-              <img class="x-photo" id="x-photo" alt="" src="https://pbs.twimg.com/media/Ha2SnUQXEAAawSb.jpg" hidden>
-              <span class="x-date" id="x-date" hidden></span>
+              <span class="x-copy">
+                <span class="x-account"><span class="label">X</span> <span class="value">@zagzuz</span></span>
+                <span class="x-post" id="x-post" hidden></span>
+                <span class="x-date" id="x-date" hidden></span>
+              </span>
+              <span class="x-media" hidden></span>
             </span>
             <span class="legs" aria-hidden="true"><i></i><i></i></span>
           </a>
