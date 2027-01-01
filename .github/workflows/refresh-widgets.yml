@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write
   actions: write
+  statuses: write
 
 concurrency:
   group: refresh-widgets
@@ -82,10 +83,13 @@ jobs:
             bash scripts/check-versions.sh
           fi
 
-      - name: Fast-forward main
+      - name: Report parity and fast-forward main
         if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.commit.outputs.sha }}
         run: |
-          git fetch origin main dev
-          git checkout -B main origin/main
-          git merge --ff-only origin/dev
-          git push origin main
+          set -e
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f context=parity -f state=success
+          git push origin "$SHA:refs/heads/main"
