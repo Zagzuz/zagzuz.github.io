@@ -109,6 +109,110 @@ function street({lang, dark, winter, data, messages}) {
   }
 }
 
+// Advance only the scenery timers. Keep real viewport intersections, media
+// changes, sprite painting and game time, without waiting minutes for dusk.
+function sceneryClock() {
+  const pending = new Map();
+  let time = 0, id = 0;
+  window.streetTimer = (fn, delay) => {
+    pending.set(++id, {fn, due:time + delay});
+    return id;
+  };
+  window.cancelStreetTimer = key => pending.delete(key);
+  window.advanceStreet = sample => {
+    const end = time + 20000;
+    for (let i = 0; i < 500; i++) {
+      const next = [...pending].sort((a, b) => a[1].due - b[1].due)[0];
+      if (!next || next[1].due > end) {
+        time = end;
+        return;
+      }
+      pending.delete(next[0]);
+      time = next[1].due;
+      next[1].fn();
+      sample();
+    }
+    throw Error('excessive scenery updates');
+  };
+}
+const scenery = fs.readFileSync(require.resolve('../scenery.js'), 'utf8')
+  .replaceAll('setTimeout(', 'streetTimer(').replaceAll('clearTimeout(', 'cancelStreetTimer(');
+
+async function idleStreet(page) {
+  await page.evaluate(() => {
+    const parts = [];
+    function watch(el, name, read) {
+      if (!el.checkVisibility({opacityProperty:true, visibilityProperty:true}) ||
+          !el.offsetWidth || !el.offsetHeight || getComputedStyle(el).pointerEvents !== 'none') {
+        throw Error('hidden or interactive ' + name);
+      }
+      parts.push({el, name, read, original:read()});
+    }
+    for (const el of document.querySelectorAll('.street .cat, .street .lamp')) {
+      if (!el.offsetWidth && el.closest('.ground')) continue; // Duplicate pair omitted below 1280.
+      const cat = el.classList.contains('cat');
+      watch(el, cat ? 'cat' : 'lamp', () => getComputedStyle(el, '::before')[cat ? 'opacity' : 'backgroundColor']);
+    }
+    for (const el of document.querySelectorAll('[data-prop] canvas')) {
+      const id = el.parentElement.dataset.prop;
+      const w = el.width, h = el.height;
+      const patch = (name, y, rows) => watch(el, name, () =>
+        el.getContext('2d').getImageData(0, y, w, rows).data.join());
+      // Tall alleys have additional distant flats. Narrow cinema plots
+      // show posters or a booth instead of the three-person queue.
+      const base = {torii:w === 54 ? 60 : 72, posters:46, booth:64, queue:74,
+        windows:52, balconies:72, cones:14, worker:42, bays:80, visitor:44, vending:42}[id];
+      if (h > base) patch('flats', 0, h - base);
+      if (id === 'torii') patch('shide', h - base + (w === 54 ? 20 : 26), 8);
+      if (id === 'queue') patch('queue', h - 29, 23);
+      if (['windows','balconies','roofs'].includes(id)) patch('windows', h - (base || h), base || h);
+    }
+    for (const name of ['shide','lamp','cat']) {
+      if (!parts.some(p => p.name === name)) throw Error('missing ' + name);
+    }
+    if (!parts.some(p => ['windows','flats'].includes(p.name))) throw Error('missing apartments');
+    if (innerWidth === 1920) {
+      for (const name of ['queue','windows']) {
+        if (!parts.some(p => p.name === name)) throw Error('missing ' + name);
+      }
+    }
+    window.checkIdle = async reduced => {
+      const wait = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const remaining = new Set(parts);
+      while (remaining.size) {
+        const first = remaining.values().next().value;
+        first.el.scrollIntoView({block:'center', behavior:'instant'});
+        await wait();
+        const visible = [], away = new Map();
+        for (const p of parts) {
+          const {el} = p;
+          const r = el.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > innerHeight) away.set(p, p.read());
+          else if (remaining.has(p)) visible.push(p);
+        }
+        if (!visible.includes(first)) throw Error('unreachable ' + first.name);
+        const changed = new Set();
+        const sample = () => {
+          for (const p of visible) if (!changed.has(p) && p.read() !== p.original) changed.add(p);
+        };
+        sample();
+        advanceStreet(sample);
+        for (const [p, before] of away) {
+          if (p.read() !== before) throw Error('off-screen ' + p.name);
+        }
+        for (const p of visible) {
+          if (changed.has(p) === reduced) throw Error(p.name + ' motion, reduced=' + reduced);
+          remaining.delete(p);
+        }
+      }
+    };
+  });
+  for (const reducedMotion of ['reduce', 'no-preference', 'reduce']) {
+    await page.emulateMedia({reducedMotion});
+    await page.evaluate(reduced => checkIdle(reduced), reducedMotion === 'reduce');
+  }
+}
+
 async function posters(page, lang) {
   const links = page.locator('.facade a');
   assert.equal(await links.count(), 3);
@@ -228,6 +332,8 @@ async function version(browser, width, lang, colorScheme, season) {
     await page.route('https://pbs.twimg.com/**', r => r.fulfill({contentType:'image/svg+xml',
       body:'<svg xmlns="http://www.w3.org/2000/svg" width="676" height="1200"/>'}));
     await page.route('**/game.js', r => r.fulfill({contentType:'text/javascript', body:game}));
+    await page.addInitScript(sceneryClock);
+    await page.route('**/scenery.js', r => r.fulfill({contentType:'text/javascript', body:scenery}));
     await page.goto('http://127.0.0.1:8000/?season=' + season);
     await page.waitForFunction(() => window.OsakaGame && document.querySelector('#gh-repos').textContent);
     const toggle = page.locator('#language');
@@ -244,6 +350,7 @@ async function version(browser, width, lang, colorScheme, season) {
     });
     const dark = colorScheme === 'dark';
     await page.evaluate(street, {lang, dark, winter:season === 'winter', data, messages});
+    await idleStreet(page);
     await posters(page, lang);
     await railway(page, lang, dark);
     assert.deepEqual(errors, []);

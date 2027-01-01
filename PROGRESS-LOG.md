@@ -51,3 +51,4 @@
 - 2027-01-02 Task 21 centralized JA and EN interface text and added required translation and Chromium parity checks across 40 cases. All 16 final screenshot pairs matched.
 - 2027-01-02 Task 23 added seeded per-run LOOPLINE routes and disabled picker arrows at each limit. All 200 seeds reached 149 stations and both screenshot seeds passed across 20 versions.
 - 2027-01-02 Task 22 added a timed 4× ramp and nine station landmarks. All 20 perfect runs collected every plate and all 40 site versions passed parity.
+- 2027-01-02 Task 25 added stepped apartment lights, shide, cinema queue shifts, cat blinks and lamp dips. All 40 Chromium cases passed, including live reduced motion and off-screen pauses.

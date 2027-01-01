@@ -18,7 +18,7 @@
     skyline: [[160, 'roofs', 80, 40, 5]]
   };
 
-  function paint(canvas, id, h) {
+  function paint(canvas, id, h, pose, panes) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const ink = '#100e24', shadow = '#09071c88', cream = '#f6e3bf', gold = '#d89955';
@@ -81,11 +81,12 @@
       frame(x + 4, y + 30, 12, 5, plum);
       rect(x + 5, y + 31, 10, 1, metal);
     }
-    function person(x, y, coat, helmet = false) {
+    function person(x, y, coat, helmet = false, lean = 0) {
       rect(x + 2, y + 17, 7, 8, ink);
       rect(x + 5, y + 21, 1, 4, wall);
       rect(x + 1, y + 24, 4, 1, cream);
       rect(x + 6, y + 24, 4, 1, cream);
+      x += lean;
       frame(x + 1, y + 8, 9, 11, coat);
       rect(x + 2, y + 11, 2, 6, shadow);
       rect(x + 7, y + 11, 2, 5, skin);
@@ -197,13 +198,16 @@
         rect(w - 15, beam + 3, 2, 2, ink);
         lantern(11, beam + 3);
         lantern(w - 17, beam + 3);
-        for (let i = -14; i <= 14; i++) {
-          const y = beam + 9 - Math.round(i * i / 40);
-          rect(w / 2 + i, y, 1, 2, gold);
-          if (i % 8 === 0) {
-            rect(w / 2 + i, y + 2, 2, 3, cream);
-            rect(w / 2 + i - 1, y + 5, 2, 3, cream);
-          }
+      }
+      const span = compact ? 7 : 14;
+      for (let i = -span; i <= span; i++) {
+        const y = beam + (compact ? 6 : 9) - Math.round(i * i / (compact ? 25 : 40));
+        rect(w / 2 + i, y, 1, 2, gold);
+        if (i % (compact ? 4 : 8) === 0) {
+          const fold = compact ? 2 : 3;
+          rect(w / 2 + i, y + 2, 2, fold, cream);
+          if (pose < 0) rect(w / 2 + i - 1, y + 1 + fold, 1, 2, cream);
+          rect(w / 2 + i - 1 + pose, y + 2 + fold, 2, fold, cream);
         }
       }
       komainu(0, h - 13, false);
@@ -273,12 +277,17 @@
       rect(x, y, 2, 2, vermilion);
       rect(x - 4, y + 22, 10, 4, edge);
     }
+    // The alternate sprite reverses each pane, including its shading.
+    function pane(x, y, width, rows, lit) {
+      panes.push([x, y, width, rows]);
+      return lit !== Boolean(pose) ? lamp : glass;
+    }
     function apartments() {
       frame(1, 4, w - 2, h - 4, wall);
       rect(0, 3, w, 3, edge);
       for (let y = 9; y < h - 12; y += 21) {
         for (let x = 4; x < w - 9; x += 11) {
-          frame(x, y, 10, 13, (x + y) % 4 ? lamp : glass);
+          frame(x, y, 10, 13, pane(x + 1, rise + y + 1, 8, 11, (x + y) % 4 !== 0));
           rect(x + 5, y, 1, 12, wood);
           rect(x + 1, y + 1, 8, 3, shadow);
         }
@@ -307,7 +316,9 @@
         rect(x + 2, y - 2, step - 5, 2, edge);
         for (let row = y + 4; row < canvas.height - 9; row += 7) {
           for (let col = x + 2; col < x + step - 2; col += 6) {
-            rect(col, row, 3, 3, (col + row) % 9 ? glass : lamp);
+            const clear = row + 3 <= rise && col + 3 <= w;
+            const lit = (col + row) % 9 === 0;
+            rect(col, row, 3, 3, clear ? pane(col, row, 3, 3, lit) : lit ? lamp : glass);
           }
         }
       }
@@ -329,9 +340,9 @@
       case 'queue':
         booth(39, 18);
         poster(1, 11);
-        person(4, 47, teal);
-        person(18, 45, red);
-        person(32, 48, glass);
+        person(4, 47, teal, false, pose === 1 ? 1 : 0);
+        person(18, 45, red, false, pose === -1 ? -1 : 0);
+        person(32, 48, glass, false, pose === 2 ? 1 : 0);
         for (const x of [1, 25, 48]) {
           rect(x, 61, 2, 12, metal);
           rect(x, 60, 2, 2, lamp);
@@ -366,7 +377,9 @@
           rect(x, y, 16, h - y, i % 2 ? wall : edge);
           rect(x + 3, y - 3, 8, 3, wall);
           for (let j = y + 3; j < h - 4; j += 6) {
-            for (let k = 2; k < 14; k += 5) rect(x + k, j, 3, 3, (j + k) % 7 ? glass : lamp);
+            for (let k = 2; k < 14; k += 5) {
+              rect(x + k, j, 3, 3, pane(x + k, j, 3, 3, (j + k) % 7 === 0));
+            }
           }
         }
         break;
@@ -407,12 +420,108 @@
     return sprites;
   }
 
+  // Only schedule the next discrete change. A hidden sprite keeps its pose,
+  // while a motion preference change restores the original drawing.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const tracks = new Map();
+  function sync(track) {
+    clearTimeout(track.timer);
+    if (still.matches) {
+      track.reset();
+      track.step = 0;
+    } else if (track.visible && !document.hidden) {
+      const [pose, delay] = track.sequence[track.step];
+      track.timer = setTimeout(() => {
+        track.draw(pose);
+        track.step = (track.step + 1) % track.sequence.length;
+        sync(track);
+      }, delay + Math.floor(Math.random() * delay * .5));
+    }
+  }
+  const visibility = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      for (const track of tracks.get(entry.target) || []) {
+        track.visible = entry.isIntersecting;
+        sync(track);
+      }
+    }
+  });
+  function syncAll() {
+    for (const group of tracks.values()) group.forEach(sync);
+  }
+  still.addEventListener('change', syncAll);
+  document.addEventListener('visibilitychange', syncAll);
+  function animate(el, sequence, draw, reset = () => draw(0)) {
+    if (!tracks.has(el)) {
+      tracks.set(el, []);
+      visibility.observe(el);
+    }
+    tracks.get(el).push({sequence, draw, reset, step:0});
+  }
+  for (const el of document.querySelectorAll('.street .cat, .street .lamp')) {
+    const blink = el.classList.contains('cat');
+    animate(el, blink ? [[1, 4200], [0, 140]] : [[1, 8500], [0, 180]],
+      dim => el.classList.toggle('dim', !!dim));
+  }
+
+  function scenery(canvas, id, h) {
+    const {width:w, height} = canvas;
+    const rise = height - h;
+    const panes = [];
+    const ctx = canvas.getContext('2d');
+    // A prop can have both distant flats and foreground motion. Copy only
+    // the changed patch so one clock never overwrites the other.
+    const frames = new Map();
+    function sprite(pose) {
+      if (!frames.has(pose)) {
+        const image = canvas.cloneNode();
+        paint(image, id, h, pose, pose ? [] : panes);
+        frames.set(pose, image);
+      }
+      return frames.get(pose);
+    }
+    ctx.drawImage(sprite(0), 0, 0);
+    function patch(pose, [x, y, width, rows]) {
+      ctx.clearRect(x, y, width, rows);
+      ctx.drawImage(sprite(pose), x, y, width, rows, x, y, width, rows);
+    }
+    // Give the street-facing windows their own clock even in tall alleys.
+    function lights(group) {
+      if (!group.length) return;
+      const changed = new Set();
+      animate(canvas, [[1, night.matches ? 4200 : 11000]], () => {
+        const pane = group[Math.floor(Math.random() * group.length)];
+        if (!changed.delete(pane)) changed.add(pane);
+        patch(changed.has(pane) ? 1 : 0, pane);
+      }, () => {
+        for (const pane of changed) patch(0, pane);
+        changed.clear();
+      });
+    }
+    lights(panes.filter(([, y]) => y < rise));
+    lights(panes.filter(([, y]) => y >= rise));
+    if (id === 'torii') {
+      const paper = [w / 2 - 11, rise + (w === 54 ? 20 : 26), 22, 8];
+      animate(canvas, [[1, 1700], [0, 460], [-1, 560], [0, 390]], pose => patch(pose, paper));
+    }
+    if (id === 'queue') {
+      const line = [4, rise + 45, 40, 23];
+      animate(canvas, [[1, 2500], [0, 1200], [-1, 3000], [0, 1600], [2, 2100], [0, 1100]],
+        pose => patch(pose, line));
+    }
+  }
+
   const previous = new WeakMap();
   function render(shop, sprites) {
     const key = JSON.stringify([night.matches, sprites]);
     if (previous.get(shop) === key) return;
     previous.set(shop, key);
     const layer = shop.querySelector('.props');
+    for (const canvas of layer.querySelectorAll('canvas')) {
+      visibility.unobserve(canvas);
+      for (const track of tracks.get(canvas) || []) clearTimeout(track.timer);
+      tracks.delete(canvas);
+    }
     layer.replaceChildren();
     for (const { id, w, h, rise, scale, x, bottom } of sprites) {
       const prop = document.createElement('span');
@@ -421,7 +530,7 @@
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h + rise;
-      paint(canvas, id, h);
+      scenery(canvas, id, h);
       prop.append(canvas);
       layer.append(prop);
     }

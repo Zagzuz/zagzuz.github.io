@@ -98,6 +98,12 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - `landmarks.js` maps nine Japanese station names to pixel drawings and palette pairs. The next plate triggers the skyline art on every visit. Cached canvases vary by theme and winter. Reduced motion has no fade.
 - Run `node scripts/test-game-pace.cjs` with the parity setup. An optional CSV path writes 20 perfect runs at 390 px and a station timeline. The January audit took 264–317 seconds with a median of 295.6 seconds. Fixed-speed checks through 20× include jump and walk-off boundaries. See `personal-site-options/screens/task22/` for the report and captures.
 
+## Task 25 · Street idle motion
+
+- `scenery.js` switches one random window at a time in each apartment group, every 4.2–6.3 seconds at night and 11–16.5 seconds at dusk. The compact gate now carries a short rope. Both gates sway the paper folds one source pixel. Where the cinema queue fits, visitors shift their weight in turn. Cats blink and streetlamps briefly dim.
+- Each canvas caches its poses and copies only the changed area. Intersection and page visibility suspend timers. Enabling reduced motion restores the still scene. Existing snow, hats, game and fight clocks are unchanged.
+- The parity test advances only scenery timers and checks the visible pixels and styles across motion preference changes. Full pages, enlarged strips and mid-page frame timings are in `personal-site-options/screens/task25/`. Keep checking software-rendered winter at 1920 px, where the original scene already missed frames.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.
