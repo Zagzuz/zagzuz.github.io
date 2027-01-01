@@ -37,6 +37,8 @@ const sceneDark={far:'#1d1b40',near:'#161433',front:'#0e0c26',rail:'#15132f',win
 let cssW=390,cssH=180,S=2,W=195,H=90,ground=80,u=1,dpr=1;
 let state='idle',ch=chars[Math.floor(Math.random()*chars.length)],timeOfDay='dusk';
 let raf=0,last=0,amb=0,overAt=0;
+let inView=false;
+function visible(){return inView&&!document.hidden;}
 let trains=[],plates=[],particles=[],stationsBg=[];
 let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
@@ -292,7 +294,7 @@ function start(){
  syncScene();resetWorld();setState('running');
  topSpeed=speed;
  startFx=reduced.matches?0:1.3;
- hudText();kick();
+ kick();
 }
 let activeG=370;
 let lastReach=0;
@@ -309,6 +311,7 @@ function jump(){
  if(!reduced.matches){squash=-1;dust(3);}
 }
 function releaseJump(){
+ if(!visible())return;
  jumpHeld=false;
  if(!grounded&&vy>0){vy=Math.max(vy*.72,vy-18*u);cutJump=true;}
 }
@@ -373,7 +376,7 @@ function renderBoke(){
  btn.addEventListener('click',e=>{
   e.stopPropagation();
   if(btn.dataset.swiped){delete btn.dataset.swiped;return;}
-  answer();
+  if(visible())answer();
  });
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
  placeChoice();
@@ -600,7 +603,6 @@ function dismissBoard(){
  ch=keep;
  setState('idle');
  board.hidden=true;
- hudText();
  kick();
 }
 function renderBoard(){
@@ -944,6 +946,7 @@ function drawPlates(sx,sy){
 
 const streaks=Array.from({length:18},(_,i)=>({x:hash(i,3),y:hash(i,7),len:.4+hash(i,11)}));
 function draw(){
+ if(!visible())return;
  const sx=canvas.width/W,sy=canvas.height/H;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.setTransform(sx,0,0,sy,0,0);
@@ -1022,7 +1025,7 @@ function hudText(){
 
 function loop(now){
  raf=0;
- if(document.hidden)return;
+ if(!visible())return;
  const raw=Math.max(0,(now-last)/1000);last=now;
  const dt=Math.min(raw,.25);
  amb+=dt;
@@ -1044,17 +1047,31 @@ function loop(now){
  draw();hudText();schedule();
 }
 function schedule(){
- if(raf||document.hidden||state==='paused')return;
+ if(raf||!visible()||state==='paused')return;
  if(reduced.matches&&(state==='idle'||(state==='over'&&tumble>.5)))return;
  raf=requestAnimationFrame(loop);
 }
-function kick(){last=performance.now();if(!raf&&!document.hidden)raf=requestAnimationFrame(loop);if(reduced.matches){draw();hudText();}}
+function kick(){
+ last=performance.now();
+ draw();hudText();schedule();
+}
+// Scroll suspends the whole clock, including pickups and quiz deadlines.
+// A hidden tab still needs an explicit resume, even after scrolling back.
+function syncVisibility(){
+ if(visible())kick();
+ else{cancelAnimationFrame(raf);raf=0;}
+}
+function setInView(value){
+ if(inView===value)return;
+ inView=value;
+ syncVisibility();
+}
 
 function action(){
- if(document.hidden)return;
+ if(!visible())return;
  if(state==='idle'){start();return;}
  if(state==='over'){if(performance.now()-overAt<650)return;start();return;}
- if(state==='paused'){setState('running');kick();hudText();return;}
+ if(state==='paused'){setState('running');kick();return;}
  if(grounded||coyote>0)jump();
  else jumpBuffer=.11;
 }
@@ -1078,11 +1095,12 @@ let pageJump=null;
 function cutPageJump(id){
  if(!pageJump||(id!=null&&pageJump.id!==id))return;
  pageJump=null;
+ if(!visible())return;
  jumpBuffer=0;
  releaseJump();
 }
 document.addEventListener('pointerdown',e=>{
- if(state!=='running')return;
+ if(!visible()||state!=='running')return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
  if(e.target.closest&&e.target.closest(jumpSkip))return;
  pageJump={x:e.clientX,y:e.clientY,id:e.pointerId};
@@ -1104,7 +1122,7 @@ strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(e
 strip.addEventListener('keyup',e=>{if(e.key==='Enter')releaseJump();});
 
 window.addEventListener('keydown',e=>{
- if(mapDialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!visible()||mapDialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const a=document.activeElement;
  const editing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable);
  if(editing)return;
@@ -1124,18 +1142,23 @@ window.addEventListener('keyup',e=>{
  if(e.code==='Space'||e.key===' ')releaseJump();
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){
-  cancelAnimationFrame(raf);raf=0;
-  if(state==='running'){setState('paused');hudText();}
- }else{
-  last=performance.now();
-  if(state==='paused'){draw();hudText();}
-  else kick();
- }
+ if(document.hidden&&state==='running'){setState('paused');hudText();}
+ syncVisibility();
+});
+new IntersectionObserver(entries=>{
+ const {intersectionRatio}=entries[entries.length-1];
+ setInView(intersectionRatio>0);
+},{threshold:[0,Number.EPSILON]}).observe(strip);
+// Scroll events precede rAF, but intersection notifications can arrive after it.
+// Protect the last step of a jump or a quiz on that frame too.
+window.addEventListener('scroll',()=>{
+ if(state!=='running')return;
+ const box=strip.getBoundingClientRect();
+ setInView(box.bottom>0&&box.top<innerHeight);
 });
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(strip);
 else window.addEventListener('resize',resize);
-reduced.addEventListener('change',()=>{draw();kick();});
+reduced.addEventListener('change',kick);
 darkQuery.addEventListener('change',()=>{syncScene();draw();});
 new MutationObserver(()=>{
  hudText();renderBoard();
@@ -1158,6 +1181,6 @@ window.OsakaGame={
 };
 syncScene();
 strip.hidden=false;
-resize();hudText();kick();
+resize();hudText();
 linesReady.then(()=>{if(!asked&&!event)deck=shuffle(lines.slice());});
 }
