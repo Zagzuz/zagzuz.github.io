@@ -30,7 +30,7 @@ let trains=[],plates=[],particles=[],stationsBg=[];
 let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
-let nextPlate=0,nextBoke=18,event=null,burst=null,lines=[];
+let nextPlate=0,nextBoke=0,event=null,burst=null,lines=[];
 let squash=0,shake=0,tumble=0,runPhase=0,lastVariant=-1,startFx=0;
 let bgTrainX=null,bgTrainWait=2.5;
 const bestKey='ruslan-osaka-loopline-best';
@@ -167,7 +167,8 @@ function resetWorld(){
  squash=0;shake=0;tumble=0;runPhase=0;
  event=null;burst=null;eventBox.hidden=true;burstBox.hidden=true;board.hidden=true;
  deck=shuffle(lines.slice());
- nextBoke=rand(15,25);
+ // Introduce the first boke around ten seconds into each run.
+ nextBoke=rand(9.25,10.75);
 }
 function bodyW(){return 16*u;}
 function supportAt(c){
@@ -459,8 +460,9 @@ function update(dt){
   event.time+=dt;
   if(event.time>=event.limit)endBoke('timeout');
  }else{
-  nextBoke-=dt;
-  if(nextBoke<=0){if(!startBoke())nextBoke=rand(15,25);}
+  // If lines.json is still loading, keep the first event due.
+  nextBoke=Math.max(0,nextBoke-dt);
+  if(nextBoke===0&&deck.length)startBoke();
  }
  // Smoothly ease toward the slowdown and back; never pause the trains.
  const wanted=event?Math.min(1,(baseSpeed()*.78)/targetSpeed()):1;
