@@ -28,6 +28,41 @@ function audit(){
    route=generateRoute(graph,seed);
    journey=prepareRoute(route);
    window.fixed=fixed;
+   if(fixed){
+    // Exercise both random endpoints for each gap family, with three-car
+    // landing roofs. Also check the late-input allowance used in the model.
+    const random=Math.random;
+    for(const kind of ['short','medium','wide'])for(const edge of [0,1]){
+     for(const timing of ['early','late','walk']){
+      Math.random=()=>0;
+      resetWorld();setState('running');
+      trains=[];plates=[];
+      const v=targetSpeed();
+      spawnTrain(0);
+      const t=trains[0];
+      t.x=center()-t.w+v*.06;
+      Math.random=()=>edge;
+      const gap=makeGap(v,jumpAir(v,t.reach),kind);
+      Math.random=()=>0;
+      nextX=spawnTrain(t.x+t.w+gap);
+      plates=[];
+      const landing=trains[1];
+      if(timing==='early')action();
+      let landed=false;
+      for(let frame=0;frame<100&&state==='running';frame++){
+       if(timing==='late'&&frame===8)action();
+       update(1/60);
+       if(grounded&&supportAt(center())===landing){landed=true;break;}
+      }
+      if(landed!==(timing!=='walk'))throw Error([fixed,kind,edge,timing,gap/v].join());
+     }
+    }
+    Math.random=random;
+    resetWorld();setState('running');
+    for(let i=0;i<240&&state==='running';i++)update(1/60);
+    if(state!=='over')throw Error('ran through gap at '+fixed);
+    rng=seed+1;
+   }
    resetWorld();setState('running');
    if(nextBoke<9.25||nextBoke>10.75)throw Error('boke');
    const passes=[],names=new Set();

@@ -254,7 +254,9 @@ function makeGap(spd,air,force){
  // clearable with a full jump at the current speed.
  const grav=jumpGravity(air);
  const landWindow=8*u;
- const fallT=Math.sqrt(2*landWindow/Math.max(grav,1));
+ // Walking off starts inside the softened apex. Bound the whole fall by
+ // that weaker gravity and allow one frame for detecting the missing roof.
+ const fallT=Math.sqrt(2*landWindow/(grav*.58))+1/60;
  // 30% overlap forgives about 0.4 body-widths across a gap, so keep every
  // gap wider than that. A run must still jump.
  const minGap=Math.max(spd*fallT+9*u, bodyW()*.45+8*u);
