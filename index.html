@@ -194,6 +194,22 @@
       document.querySelector('.street').setAttribute('aria-label', english ? 'Links' : 'リンク');
     };
   </script>
+  <dialog id="route-map" aria-labelledby="map-title">
+    <div class="map-head">
+      <h2 id="map-title"></h2>
+      <button class="loop-board-close" type="button" autofocus>×</button>
+    </div>
+    <div class="map-view">
+      <canvas width="344" height="256" tabindex="0" role="slider" aria-valuemin="1"></canvas>
+      <div class="map-cities" aria-hidden="true"></div>
+    </div>
+    <div class="map-picker">
+      <button type="button">◀</button>
+      <output></output>
+      <button type="button">▶</button>
+    </div>
+    <small><a target="_blank" rel="noopener"></a> · <a target="_blank" rel="noopener">CC BY 4.0</a></small>
+  </dialog>
   <script>
 (() => {
  const strip=document.getElementById('strip');
@@ -201,13 +217,10 @@
  function load() {
    if(window.OsakaGame) return Promise.resolve();
    if(loading) return loading;
-   loading=new Promise((res,rej)=>{
-     const el=document.createElement('script');
-     el.src='game.js';
-     el.onload=res;
-     el.onerror=()=>{loading=null;el.remove();rej();};
-     document.head.append(el);
-   });
+   loading=Promise.all([import('./game.js'),fetch('route.json').then(r=>{
+     if(!r.ok)throw new Error('Route unavailable');
+     return r.json();
+   })]).then(([game,route])=>game.init(route)).catch(err=>{loading=null;throw err;});
    return loading;
  }
  const later=window.requestIdleCallback||(fn=>setTimeout(fn,300));
@@ -216,7 +229,7 @@
  // Typing "play" anywhere (outside a field) starts a run in the strip.
  let typed='', typedAt=0;
  document.addEventListener('keydown',e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1||e.target.closest('input,textarea'))return;
+   if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1||e.target.closest('input,textarea,dialog'))return;
    if(performance.now()-typedAt>2000)typed='';
    typedAt=performance.now();
    typed=(typed+e.key.toLowerCase()).slice(-4);

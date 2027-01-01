@@ -1,22 +1,24 @@
-(() => {
+import {showRouteMap} from './route-map.js';
+
+export function init(route){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
 
-// Osaka loop line: hop across orange train roofs, collect station plates,
-// and answer an occasional boke with the right tsukkomi.
 const chars = [
  {id:'tanuki', ja:'たぬき', en:'tanuki'},
  {id:'rabbit', ja:'うさぎ', en:'rabbit'},
  {id:'frog', ja:'かえる', en:'frog'},
  {id:'momo', ja:'桃太郎', en:'Momotarō'}
 ];
-const stations=[
- ['大阪','Osaka'],['天満','Temma'],['桜ノ宮','Sakuranomiya'],['京橋','Kyobashi'],
- ['大阪城公園','Osakajokoen'],['森ノ宮','Morinomiya'],['玉造','Tamatsukuri'],
- ['鶴橋','Tsuruhashi'],['桃谷','Momodani'],['寺田町','Teradacho'],['天王寺','Tennoji'],
- ['新今宮','Shin-Imamiya'],['今宮','Imamiya'],['芦原橋','Ashiharabashi'],['大正','Taisho'],
- ['弁天町','Bentencho'],['西九条','Nishikujo'],['野田','Noda'],['福島','Fukushima']
-];
-function stationName(index){return tr(...stations[index%stations.length]);}
+// Only the lookup turns around. The run counts every plate reached, including misses.
+const end=route.steps.length-1;
+function stationAt(ordinal){
+ const phase=ordinal%(2*end);
+ return route.steps[phase<=end?phase:2*end-phase];
+}
+function stationName(step){return tr(step.ja,step.en);}
+let stationCount=0;
+const pickups=new Map();
+function currentStation(){return stationAt(Math.max(0,stationCount-1));}
 const pal={k:'#211c24',b:'#98633e',d:'#56382e',c:'#f3dfb5',h:'#e7c77b',s:'#f6d2aa',r:'#d94b38',y:'#e8b84f',p:'#f3a2a5',m:'#8b3e35',g:'#5cb85c',G:'#2f7d3a',l:'#b9e08a'};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +40,7 @@ let trains=[],plates=[],particles=[],stationsBg=[];
 let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
-let nextPlate=0,nextBoke=0,event=null,burst=null,lines=[];
+let nextBoke=0,event=null,burst=null,lines=[];
 let squash=0,shake=0,tumble=0,runPhase=0,lastVariant=-1,startFx=0;
 let bgTrainX=null,bgTrainWait=2.5;
 const bestKey='ruslan-osaka-loopline-best';
@@ -66,6 +68,7 @@ const bokeBox=el('div','loop-boke',eventBox);bokeBox.setAttribute('aria-live','p
 const choices=el('div','loop-choices',eventBox);
 const burstBox=el('div','loop-burst',layer);burstBox.hidden=true;burstBox.setAttribute('aria-live','polite');
 const board=el('div','loop-board',layer);board.hidden=true;board.setAttribute('aria-live','polite');
+const mapDialog=document.getElementById('route-map');
 
 function playerX(){return W<300?Math.max(6,W*.055):Math.max(14,Math.min(W*.18,110));}
 function center(){return playerX()+10.5*u;}
@@ -83,7 +86,6 @@ function ramp(){
  return 1.8-remaining+(elapsed-rampTime)*(remaining/24);
 }
 function targetSpeed(){return baseSpeed()*ramp();}
-function stationIndex(){return Math.floor(dist/120);}
 function scoreNow(){return Math.floor(dist/25)+bonus;}
 function kmh(v){return Math.round(v*S*.22);}
 
@@ -171,13 +173,15 @@ function spawnTrain(x,initial=false){
 }
 let nextX=0;
 function addPlate(x,lift){
- plates.push({x,station:nextPlate++,lift,got:false});
+ // Look ahead past pending plates without advancing the run when the view widens.
+ const pending=plates.filter(p=>!p.got&&!p.missed).length;
+ plates.push({x,station:stationAt(stationCount+pending),lift,got:false});
 }
 function fillTrack(){
  while(nextX<W+100)nextX=spawnTrain(nextX);
 }
 function resetWorld(){
- trains=[];plates=[];particles=[];nextPlate=0;trainSerial=0;gapSerial=0;
+ trains=[];plates=[];particles=[];stationCount=0;pickups.clear();trainSerial=0;gapSerial=0;
  elapsed=0;travel=0;dist=0;slow=1;speed=baseSpeed();topSpeed=0;
  nextX=spawnTrain(-20,true);
  fillTrack();
@@ -553,14 +557,16 @@ function update(dt){
  trains=trains.filter(t=>t.x+t.w>-30);
  jumpBuffer=Math.max(0,jumpBuffer-dt);
  for(const p of plates){
-  if(p.got)continue;
+  if(p.got||p.missed)continue;
   const plateY=16*u+p.lift;
   if(crosses(c,dx,prevY,y,p.x-17*u,p.x+17*u,plateY-24*u,plateY+7*u)){
    p.got=true;collected++;addCombo();bonus+=50;
+   pickups.set(p.station.ja,(pickups.get(p.station.ja)||0)+1);
    if(!reduced.matches)for(let i=0;i<6&&particles.length<40;i++)particles.push({x:p.x,y:roof()-plateY,vx:rand(-30,30),vy:rand(-35,-10),life:.4,max:.4,size:1.5*u,c:'#ffe27a'});
-  }else if(p.x<c-20*u&&!p.missed){
+  }else if(p.x<c-20*u){
    p.missed=true;combo=0;
-  }
+  }else continue;
+  stationCount++;
  }
  plates=plates.filter(p=>p.x>-60&&!p.got);
  updateFx(dt);
@@ -602,9 +608,7 @@ function renderBoard(){
  const head=el('div','loop-board-head',board);
  const title=el('strong','',head);title.textContent=tr('終着','End of run');
  const st=el('span','',head);
- const idx=stationIndex();
- const laps=Math.floor(idx/stations.length);
- st.textContent=stationName(idx)+(laps?' · '+laps+tr('周',laps===1?' lap':' laps'):'');
+ st.textContent=stationName(currentStation());
  const close=el('button','loop-board-close',head);
  close.type='button';
  close.textContent='×';
@@ -614,7 +618,7 @@ function renderBoard(){
  const list=el('dl','loop-board-grid',board);
  const rows=[
   [tr('距離','Distance'),Math.floor(dist)+' m'],
-  [tr('通過駅','Stations'),String(idx+1)],
+  [tr('通過駅','Stations'),String(stationCount)],
   [tr('駅名標','Plates'),String(collected)],
   [tr('ツッコミ','Tsukkomi'),hits+'/'+asked],
   [tr('最大コンボ','Best combo'),String(bestCombo)],
@@ -624,6 +628,15 @@ function renderBoard(){
  ];
  for(const [k,v] of rows){const d=el('div','',list);const dt=el('dt','',d);dt.textContent=k;const dd=el('dd','',d);dd.textContent=v;}
  const foot=el('div','loop-board-foot',board);foot.textContent=tr('▸ タップでもう一回','▸ Tap to retry');
+ const map=el('button','loop-map-button',foot);
+ map.type='button';map.textContent=tr('路線マップ','Route map');
+ map.setAttribute('aria-haspopup','dialog');
+ map.addEventListener('pointerdown',e=>e.stopPropagation());
+ map.addEventListener('click',()=>{
+  const current=currentStation();
+  const reverse=stationCount>1&&stationAt(stationCount-2).index>current.index;
+  showRouteMap(mapDialog,map,route,{current,reverse,stationCount,collected,pickups});
+ });
 }
 
 function hash(n,s){const v=Math.sin(n*127.1+s*311.7)*43758.5453;return v-Math.floor(v);}
@@ -997,11 +1010,12 @@ function hudText(){
  else{
   s=name+' '+scoreNow()+' <span class="hint">/ '+tr('ベスト','best')+' '+Math.max(bests.score,scoreNow())+'</span>';
   if(combo>=2&&state!=='over')s+=' <span class="hint"> · '+combo+tr('コンボ',' combo')+'</span>';
+  s+=' <span class="hud-station">'+stationName(currentStation())+'</span>';
   if(state==='paused')s+=' <span class="retry">‖ '+tr('一時停止・タップで再開','paused · tap to resume')+'</span>';
  }
  if(hud.innerHTML!==s)hud.innerHTML=s;
  const label=state==='idle'?tr('あそぶ：タップで列車の屋根をジャンプ','Play: tap to hop between train roofs'):
-  name+' '+scoreNow()+(state==='over'?tr('。タップでもう一回','. Tap to retry'):
+  name+' '+scoreNow()+' '+stationName(currentStation())+(state==='over'?tr('。タップでもう一回','. Tap to retry'):
    state==='paused'?tr('。一時停止・タップで再開','. Paused. Tap to resume'):'');
  if(strip.getAttribute('aria-label')!==label)strip.setAttribute('aria-label',label);
 }
@@ -1090,7 +1104,7 @@ strip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(e
 strip.addEventListener('keyup',e=>{if(e.key==='Enter')releaseJump();});
 
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(mapDialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const a=document.activeElement;
  const editing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable);
  if(editing)return;
@@ -1132,12 +1146,12 @@ new MutationObserver(()=>{
 
 rail.classList.add('loopline');
 window.OsakaGame={
- play(){if(state==='idle'||state==='over')start();else if(state==='paused')action();},
-  dismiss(){dismissBoard();},
+ play(){if(mapDialog.open)return;if(state==='idle'||state==='over')start();else if(state==='paused')action();},
+  dismiss(){if(mapDialog.open)mapDialog.close();else dismissBoard();},
   snapshot:()=>({
   mode:'loopline',state,character:ch.id,timeOfDay,score:scoreNow(),best:bests.score,
   y,vy,grounded,coyote,jumpBuffer,jumpHeld,speed,speedCss:speed*S,baseCss:baseSpeed()*S,slow,elapsed,dist,
-  collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),bodyW:bodyW(),
+  stationCount,station:stationName(currentStation()),collected,combo,bestCombo,hits,asked,nextBoke,W,H,S,center:center(),bodyW:bodyW(),
   trains:trains.map(t=>({x:t.x,w:t.w,cars:t.cars?t.cars.length:1})),plates:plates.map(({station,...p})=>({...p,name:stationName(station)})),
   event:event?{boke:event.line.boke,kind:event.kind,time:event.time,tsukkomi:event.line.tsukkomi}:null
  })
@@ -1146,4 +1160,4 @@ syncScene();
 strip.hidden=false;
 resize();hudText();kick();
 linesReady.then(()=>{if(!asked&&!event)deck=shuffle(lines.slice());});
-})();
+}

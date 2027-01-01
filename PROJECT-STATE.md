@@ -6,7 +6,7 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 
 - `index.html` and `style.css` lay out the neon name, slim intro, railway and street. The cinema, butai teaser, GitHub terminal and X billboard sit above the bottom street.
 - The red post box links to [email](mailto:heckfynook@gmail.com). Its pixel plate reads “メール” in JA and “email” in EN. The green sign shows only the LINE mark and opens [Ruslan’s LINE contact](https://line.me/ti/p/QEdnSrMvsf) in a new tab.
-- `game.js` loads LOOPLINE in the railway strip and reads boke/tsukkomi lines from `lines.json`. Tap the strip or type `play` to start.
+- Tap the railway strip or type `play` to start LOOPLINE. The loader fetches `game.js` and `route.json` together. The game still reads boke/tsukkomi lines from `lines.json`. The results button opens the pixel map in `route-map.js`.
 - `widgets.js` reads `data.json`. The cinema uses three manually curated watches with local posters, localized titles and links. Letterboxd blocks watched-list automation. The older `latest.json` is outside this path.
 - [refresh-widgets](.github/workflows/refresh-widgets.yml) runs daily at 18:17 UTC (03:17 JST the next day), on manual dispatch or when its workflow changes on `main`. It runs `scripts/refresh-data.py` on `dev`, refreshes GitHub and preserves the film override and X. Without an override it tries Letterboxd diary RSS and Filmarks matching. Changed data and assets go to `dev`. The job requests Impeccable, falls back to the same checks if no run appears, then fast-forwards `main` after success.
 
@@ -35,6 +35,14 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 13 fix 1** placed Momotarō’s brim on his headband and fitted both passenger hats inside their frames. The winter passenger train draws in front of the wires and the answer button avoids its window. All 20 off-season captures matched the previous revision pixel for pixel with fixed randomness and reduced motion.
 
 - **Task 13 fix 2** keeps the single street snow layer above the pavement and road and below the shops. Its existing CSS inset follows the street as content changes. All 20 Chromium versions showed flakes across Momotarō and the footer. Off-season captures matched 2892a29 pixel for pixel.
+
+## Task 14 · Kansai route
+
+- The [offline generator](scripts/route/README.md) uses MLIT National Land Numerical Information Railway N02-24 (2024-12-31). Keep the raw archive outside Git. The map links the localized adaptation credit and CC BY 4.0 licence from `route.json`.
+- The walk goes from 西明石 / Nishi-Akashi through Kobe, Osaka and Kyoto to 平城山 / Narayama. It covers 149 of 149 configured stations on ten services in 168 steps, with 19 revisits and 320.1 km of track. Ten revisits come from the Kameoka branch. The generator uses shortest paths, 16 seeded nearest-neighbor starts and 2-opt to favor coverage, then fewer revisits, then distance. Global optimality is unproven.
+- The route stays open. At either end play reverses without repeating the endpoint or inventing a connection. Each step carries its index, names, incoming line, coordinates, revisit flag and point offset into the 4,365-point longitude/latitude LineString. The map highlights the current traversal up to that offset.
+- Each collected or missed plate advances the HUD, results and map by one station. Lookahead for wider screens does not advance the run. Gold marks collected stations and the picker shows repeat pickup counts. Tap or hover the map, or use the arrow keys and buttons to inspect stations.
+- Run `python -m unittest discover -s scripts/route` for the route audit. With the local server running, Chrome installed and Playwright Core available, `node scripts/test-game-route.cjs` checks the drawn plates, HUD, results and map through both turns in JA and EN.
 
 ## Next steps
 

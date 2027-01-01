@@ -1,0 +1,125 @@
+// Run from the repository root with Playwright Core, Chrome and the local
+// server described in RULES-AND-VALIDATION.md: node scripts/test-game-route.cjs
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const route=require('../route.json');
+
+// Inject a fixed-step driver in the test browser only. Use the actual train
+// generator, drawing, collisions and end-of-run controls without waiting minutes.
+function driver(){
+ window.traceRun=async function(expected,lang){
+  await linesReady;
+  let seed=12345;
+  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  start();
+  cancelAnimationFrame(raf);
+  raf=0;
+  const caught=new Map();
+  const check=(actual,want,field)=>{
+   if(actual!==want)throw Error(lang+' #'+stationCount+' '+field+': '+actual+' != '+want);
+  };
+  let total=0,maps=0;
+  const drawn=[];
+  const fillText=ctx.fillText;
+  ctx.fillText=function(text,...args){
+   drawn.push(text);
+   fillText.call(this,text,...args);
+  };
+  const last=route.steps.length-1;
+  for(const step of expected){
+   const before=stationCount;
+   const plate=plates.find(p=>!p.missed);
+   drawn.length=0;
+   drawPlates(1,1);
+   check(drawn[plates.indexOf(plate)],step[lang],'drawn plate');
+   for(let frame=0;stationCount===before&&frame<600;frame++){
+    const t=grounded&&supportAt(center());
+    if(t&&t.x+t.w-center()<=targetSpeed()*.036)jump();
+    if(event&&event.time>=1.2)answer();
+    update(1/60);
+   }
+   check(state,'running','simulation');
+   check(stationCount,before+1,'step');
+   if(plate.got){
+    total++;
+    caught.set(step.ja,(caught.get(step.ja)||0)+1);
+   }else check(plate.missed,true,'miss');
+   hudText();
+   check(hud.querySelector('.hud-station').textContent,step[lang],'HUD');
+   setState('over');
+   renderBoard();
+   check(board.querySelector('.loop-board-head span').textContent,step[lang],'board');
+   const stats=board.querySelectorAll('dd');
+   check(+stats[1].textContent,before+1,'Stations');
+   check(+stats[2].textContent,total,'Plates');
+   // Check every station in the picker around both turns and on interior revisits.
+   if(before%last<=1||before%last===last-1||[44,58,103,201,309].includes(before)){
+    const slider=mapDialog.querySelector('canvas'),output=mapDialog.querySelector('output');
+    const map=slider.getContext('2d'),fill=map.fillRect,track=[];
+    map.fillRect=function(x,y,w,h){
+     if(this.fillStyle==='#72faff')track.push([x+1,y+1]);
+     fill.call(this,x,y,w,h);
+    };
+    board.querySelector('.loop-map-button').click();
+    map.fillRect=fill;
+    const [stations,platesStat]=mapDialog.querySelectorAll('h2 span');
+    check(stations.textContent,(lang==='ja'?'通過駅 ':'Stations ')+(before+1),'map count');
+    check(platesStat.textContent,(lang==='ja'?'駅名標 ':'Plates ')+total,'map plates');
+    check(+slider.getAttribute('aria-valuenow'),step.index+1,'map position');
+    const key=k=>slider.dispatchEvent(new KeyboardEvent('keydown',{key:k}));
+    const positions=[],style=mapDialog.querySelector('.map-cities').style;
+    const pixels=map.getImageData(0,0,slider.width,slider.height).data;
+    key('Home');
+    for(const s of route.steps){
+     const n=caught.get(s.ja);
+     check(output.textContent,s[lang]+(n?' ★'+(n>1?'×'+n:''):''),'map station');
+     const x=Math.round(parseFloat(style.getPropertyValue('--x'))*slider.width/100);
+     const y=Math.round(parseFloat(style.getPropertyValue('--y'))*slider.height/100);
+     positions.push([x,y]);
+     const offset=4*(x+y*slider.width);
+     check(pixels.slice(offset,offset+3).join(),n?'255,205,85':'255,243,214','pickup pixel');
+     key('ArrowRight');
+    }
+    check(new Set(positions.map(String)).size,route.stats.covered,'distinct markers');
+    const start=before>last&&before<=2*last?last:0;
+    check(String(track[0]),String(positions[start]),'highlight start');
+    check(String(track.at(-1)),String(positions[step.index]),'highlight end');
+    mapDialog.close();
+    maps++;
+   }
+   board.hidden=true;
+   setState('running');
+  }
+  check(total>0&&total<expected.length,true,'hits and misses');
+  resetWorld();
+  check(stationCount,0,'reset count');
+  check(pickups.size,0,'reset pickups');
+  check(stationName(plates[0].station),expected[0][lang],'retry');
+  return {plates:expected.length,collected:total,maps};
+ };
+}
+
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome'});
+ try{
+  // Construct the oracle by concatenation, independent of game lookup arithmetic.
+  const steps=route.steps;
+  const expected=[...steps,...steps.slice(0,-1).reverse(),...steps.slice(1,4)];
+  for(const lang of ['ja','en']){
+   const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   const source=fs.readFileSync('game.js','utf8').replace('window.OsakaGame=', '('+driver+')();window.OsakaGame=');
+   await page.route('**/game.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
+   await page.route('https://**',r=>r.abort());
+   await page.goto('http://127.0.0.1:8000/');
+   await page.waitForFunction(()=>window.OsakaGame);
+   if(lang==='en')await page.click('#language');
+   const result=await page.evaluate(args=>window.traceRun(...args),[expected,lang]);
+   assert.deepEqual(errors,[]);
+   console.log(lang,result);
+   await page.close();
+  }
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

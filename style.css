@@ -1051,3 +1051,55 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 
 .winter .fallback-tanuki { overflow:visible; }
 .winter .fallback-hat { display:inline; }
+
+/* LOOPLINE results and route board */
+.hud-station { display:inline-block; color:#8ff0d0; margin-left:6px; }
+.rail[data-state="running"] .strip-hud { top:4px; bottom:auto; max-width:calc(100% - 20px); white-space:normal; text-align:right; }
+.loop-board-foot { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.loop-map-button, .map-picker button {
+  border:2px solid #8ff0d0; color:#8ff0d0; background:#1a2038; cursor:pointer;
+  font:inherit; font-weight:700; padding:4px 10px; min-height:30px;
+}
+.loop-map-button:hover, .map-picker button:hover { color:var(--focus); border-color:var(--focus); }
+.loop-board, .map-view { -webkit-tap-highlight-color:transparent; }
+#route-map {
+  padding:10px; background:var(--sign); color:var(--ink); border:3px solid #8d93ad;
+  max-width:calc(100vw - 12px); max-height:calc(100dvh - 16px);
+  box-shadow:0 5px 0 #0a0918; font:700 16px/1.4 Consolas,"Courier New","BIZ UDGothic",monospace;
+}
+#route-map::backdrop { background:#07061cc9; }
+html:has(#route-map[open]) { overflow:hidden; }
+.map-head, .map-picker { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.map-head { margin-bottom:10px; }
+.map-head h2 { flex:1; display:flex; align-items:center; justify-content:space-between; font:inherit; margin:0; color:#fff1d6; }
+.map-head span { color:var(--neon2); font-size:14px; }
+.map-head span:last-child { color:#ffcd55; }
+.map-head span:last-child::before { content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; }
+.map-head .loop-board-close { margin:0; width:34px; height:34px; }
+.map-view { position:relative; width:688px; max-width:calc(100vw - 38px); }
+.map-view canvas { display:block; width:100%; image-rendering:pixelated; cursor:crosshair; touch-action:manipulation; }
+.map-cities { position:absolute; inset:0; pointer-events:none; }
+.map-cities span { position:absolute; padding:1px 5px; background:#16132e; color:#ffe7bd; border:2px solid var(--win); box-shadow:0 2px 0 #0b0a1d; }
+.map-Kyoto { transform:translate(10px,-115%); }
+.map-Kobe { transform:translate(-100%,-155%); }
+.map-Osaka { transform:translate(-100%,-300%); }
+.map-cities::after {
+  content:""; position:absolute; left:var(--x); top:var(--y); transform:translate(-45%,-45%);
+  width:16px; height:16px; border:2px solid white; box-shadow:0 0 0 2px #12102a;
+}
+.map-picker { margin:10px 0; }
+.map-picker button { width:42px; height:38px; padding:0; }
+.map-picker output { background:#f4f1e6; color:#1d1a33; border-top:4px solid #e87532; padding:3px 8px; text-align:center; }
+#route-map small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+#route-map a { text-decoration:underline; text-underline-offset:2px; }
+#route-map a:hover { color:var(--focus); }
+@media (max-width:725px), (max-height:680px) {
+  .map-view { width:344px; }
+  .map-cities span { font-size:12px; border-width:1px; padding:0 3px; }
+  .map-cities::after { width:8px; height:8px; border-width:1px; box-shadow:0 0 0 1px #12102a; }
+  .map-head span { font-size:12px; }
+  .map-Kyoto { transform:translate(1px,-145%); }
+  .map-Osaka { transform:translate(-100%,-245%); }
+  .map-picker output { font-size:14px; padding-inline:5px; }
+  #route-map small { font-size:11px; }
+}
