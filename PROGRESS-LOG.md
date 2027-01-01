@@ -45,3 +45,4 @@
 - 2027-01-02 Task 16 review separated unique stations visited out of 149 from cumulative passes. Checked revisits and reversals and replaced all 60 map screenshots across 20 versions.
 - 2027-01-02 Task 17 replaced the billboard training scene with stone komainu flanking a torii in both tiers. Verified winter caps, clearances and still artwork in all 20 versions with winter on and off.
 - 2027-01-02 Task 18 suspended off-screen LOOPLINE runs, stepped street snow, cached idle train interiors and scheduled visible Kansai pins. Verified quiz and route continuity, footer snow and pixel parity across all 20 versions in both seasons.
+- 2027-01-02 Task 18 fix 1 kept whole-pixel snow and reduced headed Chrome winter mid-page gaps over 50 ms from 18 to zero across both widths, languages and palettes.

@@ -1018,15 +1018,34 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 /* Keep street snow above the opaque pavement and road, below .town (z-index:2). */
 .street .snow { z-index:1; }
 .snow { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-.snow::before {
-  content:""; position:absolute; inset:-224px -24px 0;
+.snow::before, .street .snow::after {
+  position:absolute; inset:-224px -24px 0;
   background:url(snow.svg) repeat;
 }
+.snow::before { content:""; }
 @media (prefers-reduced-motion:no-preference) {
   .snow::before { animation:snowfall 12s linear infinite; }
-  .street .snow::before { animation-duration:15s; animation-delay:-5s; }
-  .snow-paused .snow::before, .snow.snow-paused::before { animation-play-state:paused; }
+  /* Stepped motion alone can stall DXGI Present in Chrome. Between the
+     canvases, vary light on a narrow slice to limit compositing work.
+     Offset the rest of the tile by its width so the flakes line up. */
+  .street .snow { --snow-edge:0px; }
+  .street .snow-light { --snow-edge:80px; }
+  .street .snow::before, .street .snow::after {
+    animation:streetSnow 15s steps(1,end) -5s infinite;
+  }
+  .street .snow::before {
+    left:calc(var(--snow-edge) - 24px);
+    background-position:calc(0px - var(--snow-edge)) 0;
+  }
+  .street .snow-light::after {
+    content:""; right:auto; width:var(--snow-edge);
+    animation-name:streetSnow, snowLight;
+    animation-timing-function:steps(1,end), linear;
+  }
+  .snow-paused .snow::before, .snow.snow-paused::before,
+  .snow-paused .snow::after, .snow.snow-paused::after { animation-play-state:paused; }
 }
+@keyframes snowLight { 50% { opacity:.96; } }
 @keyframes snowfall {
   0% { transform:translate(0,0); }
   50% { transform:translate(24px,112px); }

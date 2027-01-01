@@ -14,10 +14,7 @@ function winterScene() {
   });
   const style = document.createElement('style');
   style.media = '(prefers-reduced-motion: no-preference)';
-  style.textContent = `
-    @keyframes streetSnow { ${frames.join('\n')} }
-    .street .snow::before { animation-name:streetSnow; animation-timing-function:steps(1,end); }
-  `;
+  style.textContent = `@keyframes streetSnow { ${frames.join('\n')} }`;
   document.head.append(style);
 
   const visibility = new IntersectionObserver(entries => {
@@ -30,6 +27,31 @@ function winterScene() {
     scene.prepend(snow);
     visibility.observe(snow);
   }
+  // Between the moving canvases, only the stepped street effects are visible.
+  // Create the light slice only there, in sync with the existing snowfall.
+  const streetSnow = document.querySelector('.street .snow');
+  const visible = new Set();
+  const canvases = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    const light = visible.size === 0;
+    if (streetSnow.classList.contains('snow-light') === light) return;
+    streetSnow.classList.toggle('snow-light', light);
+    if (light) {
+      const tracks = streetSnow.getAnimations({subtree:true});
+      const field = tracks.find(a => a.effect.pseudoElement === '::before');
+      if (!field) return;
+      for (const track of tracks) {
+        if (track.effect.pseudoElement !== '::after') continue;
+        if (field.startTime !== null) track.startTime = field.startTime;
+        else track.currentTime = field.currentTime;
+      }
+    }
+  });
+  canvases.observe(document.getElementById('strip'));
+  canvases.observe(document.getElementById('tale'));
   const pause = () => document.documentElement.classList.toggle('snow-paused', document.hidden);
   document.addEventListener('visibilitychange', pause);
   pause();

@@ -62,6 +62,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - LOOPLINE suspends drawing and the run clock when the entire strip leaves the viewport. Returning resumes at the same jump, plate and boke time. Switching tabs still pauses play until the player taps. An open route map can show the railway through its backdrop.
 - Idle trains reuse opaque pixels at canvas resolution. Draw exposed edges against the live scenery to avoid rounding errors. Reset, resize, theme, language, winter and motion changes invalidate the cache. Play releases it.
 - Winter street snow moves one CSS pixel down per step over the same 15-second cycle. The Kansai pins follow 420 ms clock intervals while visible and stay lit under reduced motion.
+- **Fix 1** addressed winter mid-page stalls in Chrome on Windows. Traces showed the GPU process waiting in DXGI Present. When both the railway and Momotarō are out of view, the left 80 px of the snow tile varies between 96% and 100% opacity. Both slices use identical integer steps. When either canvas returns, the main slice covers the whole street again. See `personal-site-options/screens/task18/fix1/PERF-REPORT.md` for the traces and controls.
 - Run `node scripts/test-game-visibility.cjs` with the same setup as the route browser test. It scrolls away for longer than a boke deadline, checks the frozen snapshot and draw count, then answers and reaches the next station. The local Task 18 report compares the three Chrome modes against `d0fa546` in `personal-site-options/screens/task18/`.
 
 ## Next steps
