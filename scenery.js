@@ -1,14 +1,15 @@
 // Street props use source pixels. Each canvas is enlarged by a whole number.
 (() => {
   const night = matchMedia('(prefers-color-scheme: dark)');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const winter = document.documentElement.classList.contains('winter');
+  const snow = '#e2f5ff', frost = '#aac7e4';
 
   // Each tier lists the minimum clear width, scene, source dimensions and scale limit.
   const pavement = [
     [64, 'vending', 22, 42, 4], [32, 'plant', 12, 20, 3], [20, 'drain', 12, 3, 2]
   ];
   const catalog = {
-    billboard: [[256, 'dojo', 82, 72, 5], [176, 'samurai', 54, 48, 4], [112, 'visitor', 34, 44, 4]],
+    billboard: [[256, 'torii', 82, 72, 5], [176, 'torii', 54, 60, 4], [112, 'visitor', 34, 44, 4]],
     cinema: [[256, 'queue', 80, 74, 5], [144, 'booth', 40, 64, 4], [64, 'posters', 24, 46, 4]],
     scaffold: [[224, 'bays', 72, 80, 5], [112, 'worker', 34, 42, 4], [48, 'cones', 18, 14, 3]],
     office: [[96, 'balconies', 42, 72, 5], [48, 'windows', 18, 52, 4]],
@@ -17,7 +18,7 @@
     skyline: [[160, 'roofs', 80, 40, 5]]
   };
 
-  function paint(canvas, id, pose, h) {
+  function paint(canvas, id, h) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const ink = '#100e24', shadow = '#09071c88', cream = '#f6e3bf', gold = '#d89955';
@@ -101,40 +102,112 @@
         rect(x + 3, y + 15, 6, 1, lamp);
       }
     }
-    function samurai(x, y) {
-      // Wide hakama, tied hair and a two-handed wooden practice sword.
-      for (const dx of [0, 13]) {
-        rect(x + dx + 3, y + 33, 4, 6, skin);
-        rect(x + dx + 2, y + 38, 8, 2, ink);
-        rect(x + dx + 2, y + 38, 7, 1, cream);
+    // Both guardians face the opening. Mirror the carving, then cut the
+    // deeper a-gyo jaw on the right and leave the un-gyo lips together.
+    function komainu(x, base, open) {
+      const light = night.matches ? '#aabbd6' : '#e5dfce';
+      const stone = night.matches ? '#7889aa' : '#b4b2b5';
+      const shade = night.matches ? '#505c80' : '#807f97';
+      const groove = night.matches ? '#303655' : '#514f6c';
+      const colors = { '#': ink, o: groove, s: shade, m: stone, '+': light };
+      const carving = [
+        '      ###  ####',
+        '     #+mm##+mmm##',
+        '     #msm+mmso+mm#',
+        '    #+osmso+mmsmm##',
+        '    #msooomm++mmms#',
+        '    #omo+osmssooo##',
+        '    #+mssmmsos##m+###',
+        '    #msooommsmm++mo##',
+        '     #smmsssm+mmmms#',
+        open ? '    #+mssmmsso#+####' : '    #+mssmmssoooooo#',
+        open ? '    #msomsmmo#######' : '    #msomsmms+mmmms#',
+        open ? ' ## #ommossmo######' : ' ## #ommossmmsssso#',
+        '#+m##+ssmmoo+mmmms#',
+        '#msosmsomsm+mmms#',
+        '#ommso+mmsoommsm#',
+        ' #ssm+mmmsmsosm#',
+        '  #ommsosmmsmsms#',
+        '  #smmossmmsmsms#',
+        '  #smsmmoomsmsms#',
+        '  #ossmmso+mmommm##',
+        '  #sssooomsmsomsmms#',
+        '   ################'
+      ];
+      ctx.save();
+      ctx.translate(x + (open ? 22 : 0), base);
+      if (open) ctx.scale(-1, 1);
+      carving.forEach((row, i) => {
+        for (let j = 0; j < row.length; j++) {
+          if (row[j] !== ' ') rect(j + 1, i - carving.length, 1, 1, colors[row[j]]);
+        }
+      });
+
+      // Stepped granite plinth with a recessed panel and a diamond relief.
+      frame(2, 2, 18, 8, shade);
+      frame(4, 3, 14, 6, stone, groove);
+      rect(5, 4, 12, 1, shade);
+      for (const y of [4, 6]) rect(10, y, 2, 1, groove);
+      rect(9, 5, 4, 1, groove);
+      rect(10, 5, 2, 1, light);
+      for (const y of [0, 9]) {
+        frame(0, y, 22, 4, shade);
+        rect(1, y + 1, 20, 1, light);
+        rect(2, y + 2, 15, 1, stone);
       }
-      for (let i = 0; i < 6; i++) {
-        rect(x + 6 - i, y + 23 + i * 2, 12 + 2 * i, 3, ink);
-        rect(x + 8 - i, y + 23 + i * 2, 3, 2, '#424775');
-        rect(x + 14 + i, y + 23 + i * 2, 2, 2, '#62618b');
+      if (winter) {
+        rect(6, -22, 12, 2, snow);
+        rect(8, -23, 8, 1, snow);
+        rect(6, -20, 4, 1, frost);
+        rect(13, -20, 5, 1, frost);
+        rect(0, -1, 5, 2, snow);
+        rect(4, 0, 16, 1, snow);
+        rect(18, -1, 4, 2, snow);
+        rect(1, 1, 20, 1, frost);
       }
-      y -= pose;
-      frame(x + 5, y + 12, 14, 13, '#365181');
-      line(x + 9, y + 13, x + 16, y + 20, cream, 2);
-      line(x + 16, y + 14, x + 11, y + 19, mint);
-      rect(x + 5, y + 22, 14, 3, red);
-      rect(x + 5, y + 22, 14, 1, gold);
-      rect(x + 4, y + 3, 14, 10, ink);
-      rect(x + 6, y + 1, 10, 4, ink);
-      rect(x + 1, y, 6, 4, ink);
-      rect(x + 3, y + 3, 3, 3, red);
-      rect(x + 10, y + 7, 9, 6, skin);
-      rect(x + 16, y + 8, 2, 2, ink);
-      rect(x + 5, y + 5, 14, 2, cream);
-      rect(x, y + 6, 6, 2, cream);
-      rect(x - 2, y + 8, 5, 2, red);
-      line(x + 15, y + 22, x + 42, y + 3 + pose * 3, wood, 3);
-      line(x + 15, y + 22, x + 42, y + 3 + pose * 3, gold);
-      line(x + 26, y + 12, x + 29, y + 17, ink, 2);
-      line(x + 9, y + 16, x + 15, y + 19, '#5777a1', 5);
-      rect(x + 14, y + 18, 6, 5, '#365181');
-      rect(x + 20, y + 17, 4, 4, skin);
-      rect(x + 23, y + 15, 3, 4, skin);
+      ctx.restore();
+    }
+
+    function torii() {
+      const compact = w === 54;
+      const pillar = compact ? 15 : 21;
+      const beam = compact ? 13 : 16;
+      for (const x of [pillar, w - pillar - 6]) {
+        frame(x, 6, 6, h - 9, red);
+        rect(x + 1, 8, 1, h - 13, vermilion);
+        rect(x + 4, 8, 1, h - 13, plum);
+        frame(x - 1, h - 10, 8, 8, wall);
+        rect(x - 1, 6, 8, 2, plum);
+      }
+      rect(4, beam, w - 8, 3, red);
+      rect(4, beam, w - 8, 1, vermilion);
+      rect(w / 2 - 3, 5, 6, beam - 4, plum);
+      rect(3, 4, w - 6, 3, red);
+      rect(3, 4, w - 6, 1, vermilion);
+      rect(0, 2, w, 2, ink);
+      for (const x of [0, w - 7]) rect(x, 1, 7, 2, ink);
+      if (winter) {
+        rect(0, 0, w, 1, snow);
+        rect(7, 1, w - 14, 1, frost);
+      }
+      if (!compact) {
+        frame(w / 2 - 4, 7, 8, 10, plum, gold);
+        rect(w / 2 - 1, 9, 2, 6, gold);
+        rect(13, beam + 3, 2, 2, ink);
+        rect(w - 15, beam + 3, 2, 2, ink);
+        lantern(11, beam + 3);
+        lantern(w - 17, beam + 3);
+        for (let i = -14; i <= 14; i++) {
+          const y = beam + 9 - Math.round(i * i / 40);
+          rect(w / 2 + i, y, 1, 2, gold);
+          if (i % 8 === 0) {
+            rect(w / 2 + i, y + 2, 2, 3, cream);
+            rect(w / 2 + i - 1, y + 5, 2, 3, cream);
+          }
+        }
+      }
+      komainu(0, h - 13, false);
+      komainu(w - 22, h - 13, true);
     }
     function poster(x, y) {
       frame(x, y, 22, 37, plum);
@@ -229,7 +302,7 @@
       const step = Math.ceil(w / 3);
       for (let i = 0; i < 3; i++) {
         const x = i * step;
-        const y = (id === 'dojo' ? [20, 9, 15] : [12, 2, 20])[i];
+        const y = (id === 'torii' && w === 82 ? [20, 9, 15] : [12, 2, 20])[i];
         rect(x, y, step, canvas.height - y - 3, i === 1 ? edge : wall);
         rect(x + 2, y - 2, step - 5, 2, edge);
         for (let row = y + 4; row < canvas.height - 9; row += 7) {
@@ -250,29 +323,7 @@
       case 'plant': pot(0, 0); break;
       case 'vending': machine(0, 1); break;
       case 'visitor': person(0, 18, teal); machine(12, 3); break;
-      case 'samurai': samurai(5, 7); break;
-      case 'dojo':
-        // Timber gate, lanterns and a straw practice target.
-        for (const x of [9, 67]) {
-          rect(x, 9, 5, 59, plum);
-          rect(x, 9, 2, 57, red);
-          rect(x - 2, 65, 9, 4, wall);
-        }
-        rect(4, 16, 73, 3, red);
-        rect(38, 9, 5, 8, plum);
-        rect(3, 6, 75, 5, red);
-        rect(0, 3, 81, 4, ink);
-        rect(0, 2, 81, 1, edge);
-        for (const x of [0, 73]) rect(x, 0, 8, 4, ink);
-        lantern(7, 19);
-        lantern(68, 19);
-        rect(62, 44, 3, 26, wood);
-        frame(60, 40, 7, 18, gold, wood);
-        for (const y of [44, 46, 53]) rect(60, y, 7, 1, cream);
-        rect(58, 68, 11, 3, wood);
-        pot(69, 51);
-        samurai(15, 30);
-        break;
+      case 'torii': torii(); break;
       case 'posters': poster(1, 8); break;
       case 'booth': booth(1, 9); break;
       case 'queue':
@@ -358,7 +409,7 @@
 
   const previous = new WeakMap();
   function render(shop, sprites) {
-    const key = JSON.stringify([night.matches, motion.matches, sprites]);
+    const key = JSON.stringify([night.matches, sprites]);
     if (previous.get(shop) === key) return;
     previous.set(shop, key);
     const layer = shop.querySelector('.props');
@@ -367,14 +418,11 @@
       const prop = document.createElement('span');
       prop.dataset.prop = id;
       prop.style.cssText = `left:${x}px;bottom:${bottom}px;width:${w * scale}px;height:${(h + rise) * scale}px`;
-      const poses = motion.matches && (id === 'dojo' || id === 'samurai') ? 2 : 1;
-      for (let pose = 0; pose < poses; pose++) {
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h + rise;
-        paint(canvas, id, pose, h);
-        prop.append(canvas);
-      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h + rise;
+      paint(canvas, id, h);
+      prop.append(canvas);
       layer.append(prop);
     }
   }
@@ -399,6 +447,5 @@
     observer.observe(shop.firstElementChild);
   }
   night.addEventListener('change', schedule);
-  motion.addEventListener('change', schedule);
   schedule();
 })();

@@ -43,3 +43,4 @@
 - 2027-01-02 Task 14 merged the 149-station Kansai route, tied LOOPLINE plates and results to the same run count, and added the bilingual pixel route map. Checked both reversals and all 20 Chromium versions.
 - 2027-01-02 Task 16 added bilingual route endpoints, station passes, cumulative kilometres and return laps to the LOOPLINE map. Verified missing-route play, both turns and 60 popup captures across all 20 versions.
 - 2027-01-02 Task 16 review separated unique stations visited out of 149 from cumulative passes. Checked revisits and reversals and replaced all 60 map screenshots across 20 versions.
+- 2027-01-02 Task 17 replaced the billboard training scene with stone komainu flanking a torii in both tiers. Verified winter caps, clearances and still artwork in all 20 versions with winter on and off.

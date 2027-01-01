@@ -12,7 +12,7 @@ Ruslan's tiny bilingual site is a pixel-art Osaka street for people he meets, of
 
 ## Recent decisions on dev
 
-- **Task 1** grew buildings and the X post to fit their plots. `scenery.js` fills remaining gaps with pixel art, including the samurai, queue and bicycle.
+- **Task 1** grew buildings and the X post to fit their plots. `scenery.js` fills remaining gaps with pixel art, including the queue and bicycle.
 - **Task 2** replaced the single cinema caption with a title and year on each poster. Hover, keyboard focus or a 450 ms hold shows it. A normal tap follows the link.
 - **Task 3** gave Momotaro and the oni a seamless seven-beat, 14-second fight in `vignette.js`. It pauses off-screen and in hidden tabs. Reduced motion shows the opening standoff.
 - **Task 4** added the [rules and checks](RULES-AND-VALIDATION.md) and [milestone log](PROGRESS-LOG.md). Site files are unchanged.
@@ -51,6 +51,11 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - The first plate is at the origin, so zero and one pass both show 0 km. The map sums the geometry between step offsets with the generator's haversine formula and rounds each leg to metres. It displays cumulative kilometres rounded to the nearest km against the one-way 320 km.
 - Each one-way traversal is a lap. The endpoint belongs to the arriving lap. The next 167 passes return to the start without repeating the turning station. The header shows the lap and direction after the first turn. If route loading fails, LOOPLINE uses numbered plates and omits the map button.
 - Run `node --test scripts/test-route-progress.mjs` with Node 22 for the progress checks. The browser test in Task 14 also checks the new header, reset, reopening and failed route requests.
+
+## Task 17 · Shrine guardians
+
+- The X billboard uses one torii painter for gaps of 176–255 px and 256 px or wider. Both sizes show a closed-mouth komainu on the left and an open-mouth one on the right. The wider gate adds lanterns and a sacred rope.
+- With the current portrait at 390 and 768 px, each stone guardian stands 66 CSS px tall on a 39 px pedestal. The scene stays still. The existing winter flag adds snow to the gate, carvings and plinths.
 
 ## Next steps
 
