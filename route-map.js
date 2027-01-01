@@ -14,6 +14,10 @@ export function prepareRoute(route){
     steps[0]?.point!==0||steps.at(-1)?.point!==points.length-1||
     !route.credit||!route.cities||!Object.entries(route.cities).every(([city,p])=>
      coordinate(p)&&steps.some(s=>s.en===city)))return null;
+ const covered=route.stats?.covered;
+ const seen=new Set(),uniqueCounts=[0];
+ for(const step of steps)uniqueCounts.push(seen.add(step.ja).size);
+ if(seen.size!==covered)return null;
  const end=steps.length-1,meters=[0];
  for(let i=1;i<=end;i++){
   const from=steps[i-1].point,to=steps[i]?.point;
@@ -35,7 +39,9 @@ export function prepareRoute(route){
   const lap=Math.max(1,Math.ceil(ordinal/end)),reverse=lap%2===0;
   const offset=meters[current.index];
   const distance=(lap-1)*total+(reverse?total-offset:offset);
-  return {stationCount,current,lap,reverse,distance,total};
+  // Return laps only retrace stations reached on the outbound trip.
+  const visited=uniqueCounts[Math.min(stationCount,steps.length)];
+  return {stationCount,visited,covered,current,lap,reverse,distance,total};
  }
  return {stationAt,progress};
 }
@@ -129,12 +135,13 @@ export function showRouteMap(dialog,button,route,run){
  const name=dialog.querySelector('output');
  const stops=route.steps.map(s=>({...s,...project(s.coordinates)}));
  dialog.querySelector('h2').textContent=button.textContent;
- dialog.querySelector('.map-plates').textContent=(ja?'駅名標 ':'Plates ')+collected;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
  trip.textContent=stops[0][lang]+' → '+stops.at(-1)[lang];
  turn.textContent=lap>1?(ja?lap+'本目':'Lap '+lap)+(run.reverse?' ←':' →'):'';
- const [passed,km]=dialog.querySelectorAll('.map-progress span');
- passed.textContent=(ja?'延べ通過駅数 ':'Stations passed ')+stationCount+' / '+stops.length;
+ const [unique,km,passed,plates]=dialog.querySelectorAll('.map-progress span');
+ unique.textContent=(ja?'通過駅数（重複なし） ':'Unique stations ')+run.visited+' / '+run.covered;
+ passed.textContent=(ja?'延べ通過駅数 ':'Stations passed ')+stationCount;
+ plates.textContent=(ja?'駅名標 ':'Plates ')+collected;
  km.textContent='≈'+Math.round(distance/1000)+' km / '+Math.round(total/1000)+' km';
  source.textContent=route.credit[lang];source.href=route.credit.source;
  license.href=route.credit.license;

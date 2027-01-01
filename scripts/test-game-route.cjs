@@ -15,7 +15,7 @@ function driver(){
   start();
   cancelAnimationFrame(raf);
   raf=0;
-  const caught=new Map();
+  const caught=new Map(),visited=new Set();
   const check=(actual,want,field)=>{
    if(actual!==want)throw Error(lang+' #'+stationCount+' '+field+': '+actual+' != '+want);
   };
@@ -41,6 +41,7 @@ function driver(){
    }
    check(state,'running','simulation');
    check(stationCount,before+1,'step');
+   visited.add(step.ja);
    if(plate.got){
     total++;
     caught.set(step.ja,(caught.get(step.ja)||0)+1);
@@ -63,11 +64,13 @@ function driver(){
     };
     board.querySelector('.loop-map-button').click();
     map.fillRect=fill;
-    const [stations,km]=mapDialog.querySelectorAll('.map-progress span');
+    const [unique,km,stations]=mapDialog.querySelectorAll('.map-progress span');
     const platesStat=mapDialog.querySelector('.map-plates');
     const [trip,turn]=mapDialog.querySelectorAll('.map-trip span');
     check(trip.textContent,route.steps[0][lang]+' → '+route.steps[last][lang],'map trip');
-    check(stations.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+(before+1)+' / '+route.steps.length,'map count');
+    check(unique.textContent,(lang==='ja'?'通過駅数（重複なし） ':'Unique stations ')+visited.size+' / 149','unique stations');
+    check(visited.size<=route.stats.covered,true,'bounded fraction');
+    check(stations.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+(before+1),'map count');
     const lap=before<=last?1:before<=2*last?2:3;
     check(turn.textContent,lap===1?'':(lang==='ja'?lap+'本目':'Lap '+lap)+(lap===2?' ←':' →'),'lap');
     if(before%last===0)check(km.textContent,'≈'+Math.round(before/last*route.stats.lengthMeters/1000)+' km / 320 km','distance');
@@ -109,8 +112,10 @@ function driver(){
    const slider=mapDialog.querySelector('canvas');
    check(slider.getAttribute('aria-valuenow'),'1','reset position');
    check(mapDialog.querySelector('output').textContent,expected[0][lang],'reset marker');
-   check(mapDialog.querySelector('.map-progress span').textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+'0 / 168','reset count');
-   check(mapDialog.querySelector('.map-progress span:last-child').textContent,'≈0 km / 320 km','reset distance');
+   const [unique,km,passed]=mapDialog.querySelectorAll('.map-progress span');
+   check(unique.textContent,(lang==='ja'?'通過駅数（重複なし） ':'Unique stations ')+'0 / 149','reset unique');
+   check(passed.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+'0','reset count');
+   check(km.textContent,'≈0 km / 320 km','reset distance');
    check(mapDialog.querySelector('.map-trip span:last-child').textContent,'','reset lap');
    slider.dispatchEvent(new KeyboardEvent('keydown',{key:'End'}));
    mapDialog.close();

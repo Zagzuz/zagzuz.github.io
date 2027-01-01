@@ -10,7 +10,7 @@ const {progress}=prepareRoute(route);
 test('zero and one pass both place the marker at the origin',()=>{
  for(const stationCount of [0,1]){
   assert.deepEqual(progress(stationCount),{
-   stationCount,current:steps[0],lap:1,reverse:false,distance:0,total:stats.lengthMeters
+   stationCount,visited:stationCount,covered:149,current:steps[0],lap:1,reverse:false,distance:0,total:stats.lengthMeters
   });
  }
 });
@@ -33,12 +33,19 @@ test('each visit advances the count and follows the track through both turns',()
     progress(step.index+(reverse?2:1)).distance-progress(step.index+(reverse?1:0)).distance);
    previous=run.distance;
    visits.add(step.ja);
+   assert.equal(run.visited,visits.size);
+   assert.equal(run.covered,149);
+   assert.ok(run.visited<=run.covered);
   }
   assert.equal(visits.size,stats.covered);
   assert.equal(count,1+lap*(stats.covered+stats.revisits-1));
   assert.equal(previous,lap*stats.lengthMeters);
  }
  assert.equal(progress(25).distance,45375);
+ assert.equal(progress(25).visited,25);
+ assert.equal(progress(45).visited,44);
+ assert.equal(progress(168).visited,149);
+ assert.equal(progress(205).visited,149);
  assert.equal(progress(205).distance,396154,'return distance');
 });
 
@@ -48,6 +55,7 @@ test('large counts retain the endpoint and direction without replaying laps',()=
  assert.equal(progress(count).current,steps[0]);
  assert.equal(progress(count+1).current,steps[1]);
  assert.equal(progress(count+1).lap,laps+1);
+ assert.equal(progress(count+1).visited,149);
 });
 
 test('missing, empty, single-stop or truncated routes disable the map',()=>{

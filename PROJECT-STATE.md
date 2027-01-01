@@ -46,6 +46,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 ## Task 16 · LOOPLINE map progress
 
+- The header shows unique stations visited (通過駅数（重複なし）) out of `stats.covered` (149). Each station's Japanese name counts once, even on a miss. Pass 45 revisits Imamiya, so the fraction stays at 44 / 149. At 205 passes it reads 149 / 149 with the passed count shown separately.
 - The map header reads both endpoints from the route steps. Stations passed (延べ通過駅数) counts all 168 plate encounters on the outbound trip, including misses and 19 revisits. Plates counts pickups. Both counters keep accumulating after a turn.
 - The first plate is at the origin, so zero and one pass both show 0 km. The map sums the geometry between step offsets with the generator's haversine formula and rounds each leg to metres. It displays cumulative kilometres rounded to the nearest km against the one-way 320 km.
 - Each one-way traversal is a lap. The endpoint belongs to the arriving lap. The next 167 passes return to the start without repeating the turning station. The header shows the lap and direction after the first turn. If route loading fails, LOOPLINE uses numbered plates and omits the map button.

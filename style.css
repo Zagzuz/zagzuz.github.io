@@ -1071,12 +1071,15 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 html:has(#route-map[open]) { overflow:hidden; }
 .map-head, .map-picker { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .map-head h2 { flex:1; font:inherit; margin:0; color:#fff1d6; }
-.map-trip, .map-progress {
+.map-trip {
   display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px;
   color:#fff1d6; overflow-wrap:anywhere;
 }
-.map-progress { margin:4px 0 10px; color:var(--neon2); }
-.map-progress, .map-plates { font-size:14px; }
+.map-progress {
+  display:grid; grid-template-columns:1fr auto; gap:2px 8px; overflow-wrap:anywhere;
+  margin:4px 0 10px; color:var(--neon2); font-size:14px;
+}
+.map-progress span:nth-child(even) { text-align:right; }
 .map-plates { color:#ffcd55; }
 .map-plates::before { content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; }
 .map-head .loop-board-close { margin:0; width:34px; height:34px; }
@@ -1101,7 +1104,7 @@ html:has(#route-map[open]) { overflow:hidden; }
   .map-view { width:344px; }
   .map-cities span { font-size:12px; border-width:1px; padding:0 3px; }
   .map-cities::after { width:8px; height:8px; border-width:1px; box-shadow:0 0 0 1px #12102a; }
-  .map-progress, .map-plates { font-size:12px; }
+  .map-progress { font-size:12px; }
   .map-Kyoto { transform:translate(1px,-145%); }
   .map-Osaka { transform:translate(-100%,-245%); }
   .map-picker output { font-size:14px; padding-inline:5px; }
