@@ -591,9 +591,10 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 .step { display:block; height:10px; background:#2a1830; border-top:3px solid #5a3a48; }
 .film-lead:hover .posterframe, .film-lead:focus-visible .posterframe, .film-mini:hover .poster, .film-mini:focus-visible .poster, .film-caption:hover .value, .film-caption:focus-visible .value { border-color:#ff9ec0; }
 .film-caption:hover .value, .film-caption:focus-visible .value { color:#fff; }
+.cinema.is-empty .facade, .cinema.is-empty .film-caption, .cinema.is-empty .step { display:none; }
 .film-links { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; }
-.letterboxd, .filmarks { display:inline-block; padding:6px 10px; border:2px solid #8a2c4e; background:#3a1226; color:#fff3dc; font-size:13px; font-weight:700; letter-spacing:.04em; }
-.letterboxd:hover, .letterboxd:focus-visible, .filmarks:hover, .filmarks:focus-visible { border-color:#ff9ec0; color:#fff6df; }
+.cinema .film-links a.letterboxd, .cinema .film-links a.filmarks { display:inline-block; padding:6px 10px; border:2px solid #8a2c4e; background:#3a1226; color:#fff3dc; font-size:13px; font-weight:700; letter-spacing:.04em; }
+.cinema .film-links a.letterboxd:hover, .cinema .film-links a.letterboxd:focus-visible, .cinema .film-links a.filmarks:hover, .cinema .film-links a.filmarks:focus-visible { border-color:#ff9ec0; color:#fff6df; background:#3a1226; }
 
 /* ---- butai: construction site ---- */
 .scaffold { width:min(90%, 400px); margin:4px 3% 0 auto; }

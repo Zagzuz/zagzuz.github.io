@@ -23,9 +23,13 @@
       const title = (item.title_en || item.title || item.title_ja || '').trim();
       return title ? 'https://letterboxd.com/search/films/' + encodeURIComponent(title) + '/' : LETTERBOXD;
     }
-    if (typeof item.filmarks === 'string' && /^https:\/\/filmarks\.com\//.test(item.filmarks)) return item.filmarks;
-    const title = (item.title_ja || item.title || item.title_en || '').trim();
-    return title ? 'https://filmarks.com/search/movies?q=' + encodeURIComponent(title) : FILMARKS;
+    if (typeof item.filmarks === 'string' && /^https:\/\/filmarks\.com\/movies\/\d+/.test(item.filmarks)) {
+      return item.filmarks;
+    }
+    if (typeof item.letterboxd === 'string' && /^https:\/\/(letterboxd\.com|boxd\.it)\//.test(item.letterboxd)) {
+      return item.letterboxd;
+    }
+    return FILMARKS;
   }
 
   function setPoster(img, item) {
@@ -57,9 +61,11 @@
     const caption = $('film-caption');
     const title = $('film');
     const poster = $('poster');
+    const cinema = document.querySelector('.cinema');
     if (!items.length) {
-      title.textContent = 'Letterboxd';
-      title.title = 'Letterboxd';
+      if (cinema) cinema.classList.add('is-empty');
+      title.textContent = '';
+      title.title = '';
       const fallback = document.documentElement.lang === 'en' ? LETTERBOXD : FILMARKS;
       lead.href = fallback;
       if (caption) caption.href = fallback;
@@ -68,6 +74,7 @@
       ['film-2', 'film-3'].forEach((id) => { const a = $(id); if (a) a.hidden = true; });
       return;
     }
+    if (cinema) cinema.classList.remove('is-empty');
     const latest = items[0];
     const label = filmTitle(latest);
     title.textContent = label;
