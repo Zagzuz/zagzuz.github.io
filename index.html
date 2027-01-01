@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="ja">
-<!-- name: JA shows カラバリン・ルスラン, EN shows Ruslan Karabalin -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,16 +24,13 @@
       <div class="tower" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="sign" id="who">
         <span class="bulbrow" aria-hidden="true"></span>
-        <h1><span class="ja" lang="ja">カラバリン・ルスラン</span><span class="en" lang="en">Ruslan Karabalin</span></h1>
+        <h1><span class="ja" lang="ja" data-copy="name">カラバリン・ルスラン</span></h1>
         <span class="bulbrow" aria-hidden="true"></span>
       </div>
       <p class="intro">
-        <span class="item ja" lang="ja"><span class="k">仕事</span><span class="v">ソフトウェアエンジニア</span><span class="sep" aria-hidden="true">｜</span></span>
-        <span class="item en" lang="en"><span class="k">Job</span><span class="v">Software engineer</span><span class="sep" aria-hidden="true">|</span></span>
-        <span class="item ja" lang="ja"><span class="k">趣味</span><span class="v">映画・落語・漫才</span><span class="sep" aria-hidden="true">｜</span></span>
-        <span class="item en" lang="en"><span class="k">Hobbies</span><span class="v">cinema, rakugo, manzai</span><span class="sep" aria-hidden="true">|</span></span>
-        <span class="item ja" lang="ja"><span class="k">言語</span><span class="v">ロシア語・英語・日本語</span></span>
-        <span class="item en" lang="en"><span class="k">Languages</span><span class="v">Russian, English, Japanese</span></span>
+        <span class="item ja" lang="ja"><span class="k" data-copy="job">仕事</span><span class="v" data-copy="occupation">ソフトウェアエンジニア</span><span class="sep" aria-hidden="true" data-copy="separator">｜</span></span>
+        <span class="item ja" lang="ja"><span class="k" data-copy="hobbies">趣味</span><span class="v" data-copy="interests">映画・落語・漫才</span><span class="sep" aria-hidden="true" data-copy="separator">｜</span></span>
+        <span class="item ja" lang="ja"><span class="k" data-copy="languages">言語</span><span class="v" data-copy="spoken">ロシア語・英語・日本語</span></span>
       </p>
       <div class="block" aria-hidden="true"></div>
     </section>
@@ -70,7 +66,7 @@
               <span class="theater-roof" aria-hidden="true"></span>
               <div class="marquee">
                 <span class="bulbs" aria-hidden="true"></span>
-                <span class="label"><span class="ja">最近観た</span><span class="en">Recently watched</span></span>
+                <span class="label"><span class="ja" data-copy="cinema">最近観た</span></span>
                 <span class="bulbs" aria-hidden="true"></span>
               </div>
               <div class="facade">
@@ -105,9 +101,9 @@
             <span class="crane" aria-hidden="true"></span>
             <span class="building" aria-hidden="true"></span>
             <span class="hoarding">
-              <span class="label"><span class="ja">作っている</span><span class="en">Making</span></span>
-              <span class="value"><span class="ja">butai<span class="soon">（近日公開）</span></span><span class="en">butai <span class="soon">(soon)</span></span></span>
-              <span class="butai-desc"><span class="ja" lang="ja">京阪神の寄席（落語・漫才）とミニシアターの予定を地図でまとめる無料サイト。</span><span class="en" lang="en">A free map of yose (rakugo and manzai) and mini-theater schedules in Osaka, Kyoto and Kobe.</span></span>
+              <span class="label"><span class="ja" data-copy="making">作っている</span></span>
+              <span class="value"><span class="ja">butai<span class="soon" data-copy="soon">（近日公開）</span></span></span>
+              <span class="butai-desc"><span class="ja" lang="ja" data-copy="description">京阪神の寄席（落語・漫才）とミニシアターの予定を地図でまとめる無料サイト。</span></span>
               <canvas class="kansai" id="kansai" width="192" height="96" aria-hidden="true"></canvas>
             </span>
             <span class="cones" aria-hidden="true"><i></i><i></i></span>
@@ -122,7 +118,7 @@
             <span class="apt">
               <span class="sidewin" aria-hidden="true"></span>
               <span class="screen">
-                <span class="label"><span class="ja">コード</span><span class="en">Code</span></span>
+                <span class="label"><span class="ja" data-copy="code">コード</span></span>
                 <span class="value term">&gt; GitHub<span class="caret" aria-hidden="true">_</span></span>
                 <span class="gh-repos" id="gh-repos"></span>
               </span>
@@ -180,20 +176,7 @@
       <div class="road" aria-hidden="true"></div>
     </nav>
   </main>
-  <script>
-    const toggle = document.getElementById('language');
-    toggle.hidden = false;
-    toggle.onclick = () => {
-      const english = document.documentElement.lang === 'ja';
-      document.documentElement.lang = english ? 'en' : 'ja';
-      toggle.lang = english ? 'ja' : 'en';
-      toggle.textContent = english ? '日本語' : 'EN';
-      toggle.setAttribute('aria-label', english ? '日本語に切り替える' : 'Switch to English');
-      document.title = (english ? 'Ruslan Karabalin' : 'カラバリン・ルスラン') + ' — ~/osaka';
-      document.querySelector('.rail').setAttribute('aria-label', english ? 'Railway' : '線路');
-      document.querySelector('.street').setAttribute('aria-label', english ? 'Links' : 'リンク');
-    };
-  </script>
+  <script src="i18n.js"></script>
   <dialog id="route-map" aria-labelledby="map-title">
     <div class="map-head">
       <h2 id="map-title"></h2>

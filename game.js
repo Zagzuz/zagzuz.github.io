@@ -3,12 +3,7 @@ import {prepareRoute,showRouteMap} from './route-map.js';
 export function init(route){
 const sprites = {"tanuki":["........................","........................","........................",".........hhhh...........",".......hhhhhhhh.........",".....kkhhhhhhhhkk.......","......khhhhhhhhk........",".....kkkkkkkkkkkk.......","......kbbbbbbbbk........",".....kbddbbbbddbk.......",".....kbdwbbbbdwbk.......",".....kbbbbccbbbbk.......","....kdbbbccccbbbk.......","...kddbbbccccbbbk.......","...kddbbbccccbbbk.......","....kddbbccccbbk........",".....kddbccccbdk........","......kdbbbbbdk.........",".......kkkkkkk..........",".......kk...kk.........."],"rabbit":["........................","..........kk...kk.......",".........kwwk.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.k.kwk.......",".........kw.kkwk........","..........kwwwwk........",".........kwwwwwwk.......",".........kwwkwwwk.......","......kkkkwwwwwwk.......",".....kwwwwwwwwwwk.......","....kwwwwwwwwwwwk.......","....kwwwwwwwwwwk........","....kwwwwwwwwwwk........",".....kwwwwwwwwk.........",".....kwwkwwwwk..........","......kkkkkkkk..........","......kk....kk..........","........................"],"frog":["........................","........................","........................","........................",".......kkk..kkk.........","......kwwwkkwwwk........","......kwkwkkkwkwk.......",".....kkggggggggkk.......",".....kggggggggggk.......",".....kgllllllllgk.......","......kgllllllgk........","......kggggggggk........",".....kgkggggggkgk.......",".....kg.kggggk.gk.......","....kgg.kgllgk.ggk......","....kGk.kgllgk.kGk......",".....k..kgllgk..k.......","........kggggk..........",".......kGgk.kGgk........",".......kkk...kkk........"],"momo":["........................","........................","........................",".........kkkk...........","........kkkkkk..........",".......kkkkkkkk.........",".......rrrrrrrrrr.......",".......kssssssk.r.......",".......ksksssksk........","........ksssssk.........","........ksppspk.........",".......yyykkkyyy........","......yyyyyyyyyyy.......",".....ssyyyppyyyss.......",".....k.yyyyyyyy.k.......",".......rrryyrrr.........","........dddddd..........","........ddd.dd..........","........ss..ss..........",".......kkk..kkk........."]};
 
-const chars = [
- {id:'tanuki', ja:'たぬき', en:'tanuki'},
- {id:'rabbit', ja:'うさぎ', en:'rabbit'},
- {id:'frog', ja:'かえる', en:'frog'},
- {id:'momo', ja:'桃太郎', en:'Momotarō'}
-];
+const chars = ['tanuki','rabbit','frog','momo'].map(id=>({id}));
 // Only the lookup turns around. The run counts every plate reached, including misses.
 const journey=prepareRoute(route);
 function stationAt(ordinal){
@@ -16,7 +11,7 @@ function stationAt(ordinal){
  const number='#'+(ordinal+1);
  return {ja:number,en:number};
 }
-function stationName(step){return tr(step.ja,step.en);}
+function stationName(step){return step[i18n.lang];}
 let stationCount=0;
 const pickups=new Map();
 function currentStation(){return stationAt(Math.max(0,stationCount-1));}
@@ -29,8 +24,7 @@ const rail=strip.closest('.rail');
 const canvas=strip.querySelector('canvas');
 const hud=document.getElementById('hud');
 const ctx=canvas.getContext('2d');
-const isEn=()=>document.documentElement.lang==='en';
-const tr=(ja,en)=>isEn()?en:ja;
+const {tr}=i18n;
 const sceneLight={far:'#5a4a86',near:'#463a70',front:'#221d45',rail:'#2a2550',win:'#ffd98a',stars:false};
 const sceneDark={far:'#1d1b40',near:'#161433',front:'#0e0c26',rail:'#15132f',win:'#ffc978',stars:true};
 
@@ -357,16 +351,16 @@ function renderBoke(){
  bokeBox.append(bokeArt(event.kind));
  const content=el('span','loop-boke-content',bokeBox);
  const tag=el('span','loop-boke-tag',bokeBox);
- tag.textContent=event.kind==='passenger'?tr('乗客','Passenger'):event.kind==='poster'?tr('車内広告','Train ad'):tr('駅のポスター','Station poster');
+ tag.textContent=event.kind==='passenger'?tr('passenger'):event.kind==='poster'?tr('trainAd'):tr('stationPoster');
  const b=el('strong','loop-boke-text',content);b.lang='ja';b.textContent=l.boke;
- if(isEn()&&l.en){const e=el('small','loop-gloss',content);e.lang='en';e.textContent=l.en;}
+ if(i18n.lang==='en'&&l.en){const e=el('small','loop-gloss',content);e.lang='en';e.textContent=l.en;}
  const timer=el('span','loop-timer',bokeBox);timer.setAttribute('aria-hidden','true');
  choices.textContent='';
  // Only the correct tsukkomi, as one big button.
  const btn=el('button','loop-choice',choices);btn.type='button';
  const txt=el('span','loop-choice-text',btn);
  const j=el('span','',txt);j.lang='ja';j.textContent=l.tsukkomi;
- if(isEn()&&l.tsukkomi_en){const e=el('small','loop-gloss',txt);e.lang='en';e.textContent=l.tsukkomi_en;}
+ if(i18n.lang==='en'&&l.tsukkomi_en){const e=el('small','loop-gloss',txt);e.lang='en';e.textContent=l.tsukkomi_en;}
  btn.addEventListener('mousedown',e=>e.preventDefault());
  let pd=null;
  btn.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY};e.stopPropagation();});
@@ -480,10 +474,10 @@ function renderBurst(){
  const {result,line,points}=burst;
  const good=result==='good';
  burstBox.textContent='';burstBox.hidden=false;burstBox.dataset.kind=good?'good':'miss';
- el('strong','',burstBox).textContent=good?tr('ツッコミ成功！','Nice tsukkomi!'):
-  result==='timeout'?tr('タイムアップ','Time up'):tr('惜しい！','Not quite');
+ el('strong','',burstBox).textContent=good?tr('success'):
+  result==='timeout'?tr('timeout'):tr('miss');
  el('small','',burstBox).textContent=good?'+'+points:
-  tr('正解：'+line.tsukkomi,'Answer: '+(line.tsukkomi_en||line.tsukkomi));
+  tr('answer')+(i18n.lang==='en'&&line.tsukkomi_en||line.tsukkomi);
 }
 function answer(){
  if(!event||state!=='running')return;
@@ -611,31 +605,31 @@ function renderBoard(){
  if(state!=='over'){board.hidden=true;return;}
  board.hidden=false;board.textContent='';
  const head=el('div','loop-board-head',board);
- const title=el('strong','',head);title.textContent=tr('終着','End of run');
+ const title=el('strong','',head);title.textContent=tr('end');
  const st=el('span','',head);
  st.textContent=stationName(currentStation());
  const close=el('button','loop-board-close',head);
  close.type='button';
  close.textContent='×';
- close.setAttribute('aria-label',tr('閉じる','Close'));
+ close.setAttribute('aria-label',tr('close'));
  close.addEventListener('pointerdown',e=>{e.stopPropagation();});
  close.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();dismissBoard();});
  const list=el('dl','loop-board-grid',board);
  const rows=[
-  [tr('距離','Distance'),Math.floor(dist)+' m'],
-  [tr('通過駅','Stations'),String(stationCount)],
-  [tr('駅名標','Plates'),String(collected)],
-  [tr('ツッコミ','Tsukkomi'),hits+'/'+asked],
-  [tr('最大コンボ','Best combo'),String(bestCombo)],
-  [tr('最高速度','Top speed'),kmh(topSpeed)+' km/h'],
-  [tr('スコア','Score'),String(scoreNow())],
-  [tr('ベスト','Best'),String(bests.score)]
+  [tr('distance'),Math.floor(dist)+' m'],
+  [tr('stations'),String(stationCount)],
+  [tr('plates'),String(collected)],
+  [tr('tsukkomi'),hits+'/'+asked],
+  [tr('bestCombo'),String(bestCombo)],
+  [tr('topSpeed'),kmh(topSpeed)+' km/h'],
+  [tr('score'),String(scoreNow())],
+  [tr('best'),String(bests.score)]
  ];
  for(const [k,v] of rows){const d=el('div','',list);const dt=el('dt','',d);dt.textContent=k;const dd=el('dd','',d);dd.textContent=v;}
- const foot=el('div','loop-board-foot',board);foot.textContent=tr('▸ タップでもう一回','▸ Tap to retry');
+ const foot=el('div','loop-board-foot',board);foot.textContent=tr('retry');
  if(!journey)return;
  const map=el('button','loop-map-button',foot);
- map.type='button';map.textContent=tr('路線マップ','Route map');
+ map.type='button';map.textContent=tr('map');
  map.setAttribute('aria-haspopup','dialog');
  map.addEventListener('pointerdown',e=>e.stopPropagation());
  map.addEventListener('click',()=>{
@@ -1043,19 +1037,19 @@ function draw(){
 }
 
 function hudText(){
- const name=isEn()?ch.en:ch.ja;
+ const name=tr(ch.id);
  let s;
- if(state==='idle')s='<span class="dollar">$</span> play <span class="hint">▸ '+tr('タップで屋根をジャンプ','tap to hop train roofs')+'</span>';
+ if(state==='idle')s='<span class="dollar">$</span> play <span class="hint">▸ '+tr('hint')+'</span>';
  else{
-  s=name+' '+scoreNow()+' <span class="hint">/ '+tr('ベスト','best')+' '+Math.max(bests.score,scoreNow())+'</span>';
-  if(combo>=2&&state!=='over')s+=' <span class="hint"> · '+combo+tr('コンボ',' combo')+'</span>';
+  s=name+' '+scoreNow()+' <span class="hint">/ '+tr('hudBest')+' '+Math.max(bests.score,scoreNow())+'</span>';
+  if(combo>=2&&state!=='over')s+=' <span class="hint"> · '+combo+tr('combo')+'</span>';
   s+=' <span class="hud-station">'+stationName(currentStation())+'</span>';
-  if(state==='paused')s+=' <span class="retry">‖ '+tr('一時停止・タップで再開','paused · tap to resume')+'</span>';
+  if(state==='paused')s+=' <span class="retry">‖ '+tr('paused')+'</span>';
  }
  if(hud.innerHTML!==s)hud.innerHTML=s;
- const label=state==='idle'?tr('あそぶ：タップで列車の屋根をジャンプ','Play: tap to hop between train roofs'):
-  name+' '+scoreNow()+' '+stationName(currentStation())+(state==='over'?tr('。タップでもう一回','. Tap to retry'):
-   state==='paused'?tr('。一時停止・タップで再開','. Paused. Tap to resume'):'');
+ const label=state==='idle'?tr('start'):
+  name+' '+scoreNow()+' '+stationName(currentStation())+(state==='over'?tr('retryLabel'):
+   state==='paused'?tr('resumeLabel'):'');
  if(strip.getAttribute('aria-label')!==label)strip.setAttribute('aria-label',label);
 }
 

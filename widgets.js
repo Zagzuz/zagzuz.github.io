@@ -6,21 +6,20 @@
   const FILMARKS = 'https://filmarks.com/users/userioFZmfK075R';
   let widgetData = null;
 
+  function titleFor(item) {
+    return (item['title_' + i18n.lang] || item.title || item['title_' + i18n.other] || '').trim();
+  }
+
   function filmTitle(item) {
-    const en = document.documentElement.lang === 'en';
-    const title = en
-      ? (item.title_en || item.title || item.title_ja || '')
-      : (item.title_ja || item.title || item.title_en || '');
-    return title.trim() + (item.year ? ' (' + item.year + ')' : '');
+    return titleFor(item) + (item.year ? ' (' + item.year + ')' : '');
   }
 
   function filmHref(item) {
-    const en = document.documentElement.lang === 'en';
-    if (en) {
+    if (i18n.lang === 'en') {
       if (typeof item.letterboxd === 'string' && /^https:\/\/(letterboxd\.com|boxd\.it)\//.test(item.letterboxd)) {
         return item.letterboxd;
       }
-      const title = (item.title_en || item.title || item.title_ja || '').trim();
+      const title = titleFor(item);
       return title ? 'https://letterboxd.com/search/films/' + encodeURIComponent(title) + '/' : LETTERBOXD;
     }
     if (typeof item.filmarks === 'string' && /^https:\/\/filmarks\.com\/movies\/\d+/.test(item.filmarks)) {
@@ -253,7 +252,7 @@
 
   function xText(x) {
     if (!x || typeof x.text !== 'string') return;
-    const translation = x['text_' + document.documentElement.lang];
+    const translation = x['text_' + i18n.lang];
     const text = typeof translation === 'string' && translation.trim() ? translation : x.text;
     const p = $('x-post');
     p.textContent = text.replace(/https?:\/\/t\.co\/\S+/g, '').replace(/\s+/g, ' ').trim() || text.trim();

@@ -217,7 +217,7 @@ export function showRouteMap(dialog,button,route,run){
  // A queued close event can land after a synchronous reopen.
  dialog.onclose?.();
  const {current,stationCount,collected,pickups,lap,distance,total}=run;
- const lang=document.documentElement.lang,ja=lang==='ja';
+ const {lang,tr}=i18n;
  const canvas=dialog.querySelector('canvas'),cities=dialog.querySelector('.map-cities');
  const [close,prev,next]=dialog.querySelectorAll('button');
  const [source,license]=dialog.querySelectorAll('a');
@@ -227,17 +227,17 @@ export function showRouteMap(dialog,button,route,run){
  dialog.querySelector('h2').textContent=button.textContent;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
  trip.textContent=stops[0][lang]+' → '+route.steps.at(-1)[lang];
- turn.textContent=lap>1?(ja?lap+'本目':'Lap '+lap)+(run.reverse?' ←':' →'):'';
+ turn.textContent=lap>1?tr('lap').replace('{n}',lap)+(run.reverse?' ←':' →'):'';
  const [unique,km,passed,plates]=dialog.querySelectorAll('.map-progress span');
- unique.textContent=(ja?'通過駅数（重複なし） ':'Unique stations ')+run.visited+' / '+run.covered;
- passed.textContent=(ja?'延べ通過駅数 ':'Stations passed ')+stationCount;
- plates.textContent=(ja?'駅名標 ':'Plates ')+collected;
+ unique.textContent=tr('unique')+' '+run.visited+' / '+run.covered;
+ passed.textContent=tr('passed')+' '+stationCount;
+ plates.textContent=tr('plates')+' '+collected;
  km.textContent='≈'+Math.round(distance/1000)+' km / '+Math.round(total/1000)+' km';
  source.textContent=route.credit[lang];source.href=route.credit.source;
  license.href=route.credit.license;
- close.ariaLabel=ja?'閉じる':'Close';
- prev.ariaLabel=ja?'前の駅':'Previous station';next.ariaLabel=ja?'次の駅':'Next station';
- canvas.ariaLabel=ja?'駅':'Station';
+ close.ariaLabel=tr('close');
+ prev.ariaLabel=tr('previous');next.ariaLabel=tr('next');
+ canvas.ariaLabel=tr('station');
  canvas.setAttribute('aria-valuemax',stops.length);
  cities.replaceChildren();
  for(const [city,coordinates] of Object.entries(route.cities)){
@@ -259,7 +259,7 @@ export function showRouteMap(dialog,button,route,run){
   cities.style.setProperty('--y',station.y/256*100+'%');
   name.textContent=station[lang]+(n?' ★'+(n>1?'×'+n:''):'');
   canvas.setAttribute('aria-valuenow',index+1);
-  canvas.setAttribute('aria-valuetext',station[lang]+(n?(ja?' 駅名標 ':' Plates ')+n:''));
+  canvas.setAttribute('aria-valuetext',station[lang]+(n?' '+tr('plates')+' '+n:''));
  });
  picker.select(current.index);
  function point(e){
