@@ -65,6 +65,13 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Fix 1** addressed winter mid-page stalls in Chrome on Windows. Traces showed the GPU process waiting in DXGI Present. When both the railway and Momotarō are out of view, the left 80 px of the snow tile varies between 96% and 100% opacity. Both slices use identical integer steps. When either canvas returns, the main slice covers the whole street again. See `personal-site-options/screens/task18/fix1/PERF-REPORT.md` for the traces and controls.
 - Run `node scripts/test-game-visibility.cjs` with the same setup as the route browser test. It scrolls away for longer than a boke deadline, checks the frozen snapshot and draw count, then answers and reaches the next station. The local Task 18 report compares the three Chrome modes against `d0fa546` in `personal-site-options/screens/task18/`.
 
+## Task 19 · LOOPLINE route map
+
+- The dialog fills most of the phone screen and uses up to 1100 px by 85dvh on desktop. The map expands its pixel grid to match the available space.
+- Each run reveals only reached track, stations and city signs. Zero and one pass show the origin. From pass 168 onward the entire route remains visible, including during return laps. The header keeps the endpoints and totals.
+- Hold either picker button with a pointer, Enter or Space. The first step is immediate. Repetition starts after 350 ms, then speeds up from 120 to 50 ms.
+- Run `node --test scripts/test-route-*.mjs` and `node scripts/test-game-route.cjs` with the Task 14 setup. The 20-version Chromium checks and screenshots are in `personal-site-options/screens/task19/`.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

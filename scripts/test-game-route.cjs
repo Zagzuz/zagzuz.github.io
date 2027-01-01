@@ -79,10 +79,15 @@ function driver(){
     const key=k=>slider.dispatchEvent(new KeyboardEvent('keydown',{key:k}));
     const positions=[],style=mapDialog.querySelector('.map-cities').style;
     const pixels=map.getImageData(0,0,slider.width,slider.height).data;
+    const signs=Object.keys(route.cities).map(city=>route.steps.slice(0,before+1).find(s=>s.en===city)?.[lang]).filter(Boolean);
+    check(mapDialog.querySelector('.map-cities').textContent,signs.join(''),'reached cities');
     key('Home');
-    for(const s of route.steps){
+    const visible=route.steps.slice(0,before+1);
+    check(+slider.getAttribute('aria-valuemax'),visible.length,'picker limit');
+    for(const s of visible){
      const n=caught.get(s.ja);
      check(output.textContent,s[lang]+(n?' ★'+(n>1?'×'+n:''):''),'map station');
+     check(slider.getAttribute('aria-valuetext'),s[lang]+(n?(lang==='ja'?' 駅名標 ':' Plates ')+n:''),'accessible station');
      const x=Math.round(parseFloat(style.getPropertyValue('--x'))*slider.width/100);
      const y=Math.round(parseFloat(style.getPropertyValue('--y'))*slider.height/100);
      positions.push([x,y]);
@@ -90,10 +95,13 @@ function driver(){
      check(pixels.slice(offset,offset+3).join(),n?'255,205,85':'255,243,214','pickup pixel');
      key('ArrowRight');
     }
-    check(new Set(positions.map(String)).size,route.stats.covered,'distinct markers');
+    check(new Set(positions.map(String)).size,visited.size,'distinct markers');
+    check(+slider.getAttribute('aria-valuenow'),visible.length,'clamped arrow');
     const start=before>last&&before<=2*last?last:0;
-    check(String(track[0]),String(positions[start]),'highlight start');
-    check(String(track.at(-1)),String(positions[step.index]),'highlight end');
+    if(before){
+     check(String(track[0]),String(positions[start]),'highlight start');
+     check(String(track.at(-1)),String(positions[step.index]),'highlight end');
+    }else check(track.length,0,'no track at origin');
     mapDialog.close();
     maps++;
    }
@@ -111,6 +119,8 @@ function driver(){
    board.querySelector('.loop-map-button').click();
    const slider=mapDialog.querySelector('canvas');
    check(slider.getAttribute('aria-valuenow'),'1','reset position');
+   check(slider.getAttribute('aria-valuemax'),'1','reset maximum');
+   check(mapDialog.querySelector('.map-cities').childElementCount,0,'reset cities');
    check(mapDialog.querySelector('output').textContent,expected[0][lang],'reset marker');
    const [unique,km,passed]=mapDialog.querySelectorAll('.map-progress span');
    check(unique.textContent,(lang==='ja'?'通過駅数（重複なし） ':'Unique stations ')+'0 / 149','reset unique');
@@ -118,6 +128,7 @@ function driver(){
    check(km.textContent,'≈0 km / 320 km','reset distance');
    check(mapDialog.querySelector('.map-trip span:last-child').textContent,'','reset lap');
    slider.dispatchEvent(new KeyboardEvent('keydown',{key:'End'}));
+   check(slider.getAttribute('aria-valuenow'),'1','reset limit');
    mapDialog.close();
   }
   return {plates:expected.length,collected:total,maps};

@@ -56,50 +56,63 @@ function project([lon,lat]){
  };
 }
 
-function landscape(ctx,night){
+function landscape(ctx,night,sx,sy){
+ const {width,height}=ctx.canvas;
  const block=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
  const sky=night?['#0b1030','#171943','#282254','#423063']:['#443975','#714980','#ad5979','#e88a72'];
  const land=night?'#211e49':'#554579',bay=night?'#101336':'#322f63';
- sky.forEach((c,i)=>block(0,i*22,344,22,c));
+ sky.forEach((c,i)=>block(0,Math.floor(i*22*sy),width,Math.ceil(22*sy)+1,c));
  for(const [x,y] of [[12,28],[36,12],[97,21],[148,15],[163,38],[189,9],[316,69]]){
-  block(x-1,y,3,1,'#ffe3a6');block(x,y-1,1,3,'#ffe3a6');
+  const px=Math.round(x*sx),py=Math.round(y*sy);
+  block(px-1,py,3,1,'#ffe3a6');block(px,py-1,1,3,'#ffe3a6');
  }
+ ctx.save();
+ ctx.translate(0,Math.round(84*(sy-1)));
  // A striped setting sun or a crescent above the street.
  for(let i=-21;i<=21;i++){
   const r=Math.round(Math.sqrt(441-i*i));
   if(night||i<4||i%4)block(66-r,46+i,2*r+1,1,night?'#fff1cf':'#ffce84');
   if(night&&i>-17&&i<17){
    const cut=Math.round(Math.sqrt(289-i*i));
-   block(73-cut,40+i,2*cut+1,1,sky[Math.floor((40+i)/22)]);
+   block(73-cut,40+i,2*cut+1,1,sky[Math.floor((40+i+84*(sy-1))/(22*sy))]);
   }
  }
- for(let x=0;x<198;x+=9){
+ for(let x=0;x<198*sx;x+=9){
   const y=58+((x*7)%17);
   block(x,y,8,85-y,night?'#151333':'#533869');
   for(let j=y+3;j<80;j+=5)block(x+2,j,3,2,'#ffb87a');
  }
  const ink=night?'#0b0b27':'#312651';
- for(const [x,y,w,h] of [[0,80,205,6],[32,48,2,34],[26,45,14,7],[28,40,10,5],[32,25,2,15],
+ for(const [x,y,w,h] of [[0,80,Math.ceil(205*sx),6],[32,48,2,34],[26,45,14,7],[28,40,10,5],[32,25,2,15],
   [30,55,6,11],[28,66,10,7],[26,73,14,7],[98,45,14,35],[102,42,6,3],[115,53,10,27]]){
   block(x,y,w,h,ink);
  }
  block(31,24,4,3,'#ff7aa8');block(28,47,10,2,'#ffe27a');
  for(let y=49;y<78;y+=6)block(101,y,8,2,'#ffc978');
+ ctx.restore();
  // Stepped hills and the coast of Osaka Bay.
- for(let x=0;x<344;x+=4){
+ for(let col=0;col<width;col+=4){
+  const x=col/sx;
   const top=Math.min(84,Math.max(0,180-x*.64+Math.sin(x/16)*5));
-  block(x,Math.round(top),4,256,land);
-  const shore=Math.round(202-52*Math.exp(-(((x-138)/57)**2))+Math.max(0,x-147)*2);
-  block(x,shore,4,256,bay);
-  if(x%24===0)for(let y=shore+10;y<255;y+=19)block(x+y%11,y,7,1,night?'#373465':'#82609a');
+  block(col,Math.round(top*sy),4,height,land);
+  const shore=Math.round(sy*(202-52*Math.exp(-(((x-138)/57)**2))+Math.max(0,x-147)*2));
+  block(col,shore,4,height,bay);
+  if(col%24===0)for(let y=shore+10;y<height;y+=19)block(col+y%11,y,7,1,night?'#373465':'#82609a');
  }
 }
 
 function drawMap(canvas,route,run,stops,night){
  const {current,reverse,stationCount,pickups}=run;
  const ctx=canvas.getContext('2d');
- landscape(ctx,night);
- const track=route.geometry.coordinates.map(project);
+ // Expand the logical grid along the longer axis, keeping square pixels.
+ const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
+ canvas.width=Math.max(344,Math.round(256*aspect));
+ canvas.height=Math.max(256,Math.round(344/aspect));
+ const sx=canvas.width/344,sy=canvas.height/256;
+ const pixel=({x,y})=>({x:Math.round(x*sx),y:Math.round(y*sy)});
+ landscape(ctx,night,sx,sy);
+ stops=stops.map(s=>({...s,...pixel(s)}));
+ const track=route.geometry.coordinates.slice(0,stops.at(-1).point+1).map(p=>pixel(project(p)));
  const dot=(p,r,color)=>{ctx.fillStyle=color;ctx.fillRect(p.x-r,p.y-r,2*r+1,2*r+1);};
  function trace(from,to,r,color){
   let a=track[from];
@@ -112,13 +125,14 @@ function drawMap(canvas,route,run,stops,night){
   }
  }
  const end=track.length-1,ink='#100d2d';
- trace(0,end,2,ink);
- // Once the whole track has been seen, keep it lit under the current traversal.
- trace(0,end,1,stationCount>route.steps.length?'#4098ac':'#a699c9');
- if(stationCount)trace(reverse?end:0,current.point,1,'#72faff');
+ if(end){
+  trace(0,end,2,ink);
+  if(stationCount>route.steps.length)trace(0,end,1,'#4098ac');
+  trace(reverse?end:0,current.point,1,'#72faff');
+ }
  for(const stop of stops)dot(stop,pickups.has(stop.ja)?2:1,ink);
  for(const stop of stops)if(pickups.has(stop.ja))dot(stop,1,'#ffcd55');
- const {x,y}=project(current.coordinates);
+ const {x,y}=stops[current.index];
  for(const [w,h,dy,c] of [[11,8,-15,ink],[7,3,-7,ink],[3,3,-4,ink],[7,5,-13,'#ff6397'],[3,3,-8,'#ff6397']]){
   ctx.fillStyle=c;ctx.fillRect(x-(w-1)/2,y+dy,w,h);
  }
@@ -126,17 +140,89 @@ function drawMap(canvas,route,run,stops,night){
  for(const stop of stops)dot(stop,0,pickups.has(stop.ja)?'#ffcd55':'#fff3d6');
 }
 
+export function reachedStops(route,stationCount){
+ return route.steps.slice(0,Math.max(1,stationCount)).map(s=>({...s,...project(s.coordinates)}));
+}
+
+export function stationPicker(stops,display){
+ const end=stops.length-1;
+ let index=0;
+ function select(i){
+  index=Math.max(0,Math.min(i,end));
+  display(stops[index],index);
+ }
+ function step(direction){
+  const limit=direction<0?0:end;
+  if(index!==limit)select(index+direction);
+  return index!==limit;
+ }
+ function key(e){
+  const target={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:end};
+  if(Object.hasOwn(target,e.key)){e.preventDefault();select(target[e.key]);}
+ }
+ function point(x,y){
+  let best=14,nearest=index;
+  stops.forEach((s,i)=>{
+   const d=Math.hypot(s.x-x,s.y-y);
+   if(d<best){best=d;nearest=i;}
+  });
+  if(nearest!==index)select(nearest);
+ }
+ return {select,step,key,point};
+}
+
+// One timer for both directions. A step returns whether another is possible.
+export function bindPicker(dialog,prev,next,step){
+ const events=new AbortController(),options={signal:events.signal};
+ let timer;
+ function stop(){clearTimeout(timer);}
+ function start(direction){
+  stop();
+  let count=0;
+  function tick(){
+   if(!dialog.open||!step(direction))return;
+   timer=setTimeout(tick,count===0?350:count<5?120:50);
+   count++;
+  }
+  tick();
+ }
+ window.addEventListener('blur',stop,options);
+ for(const [control,direction] of [[prev,-1],[next,1]]){
+  const on=(type,handler)=>control.addEventListener(type,handler,options);
+  on('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   // Release implicit touch capture so sliding off the button sends leave.
+   if(control.hasPointerCapture(e.pointerId))control.releasePointerCapture(e.pointerId);
+   start(direction);
+  });
+  for(const type of ['pointerup','pointerleave','pointercancel','blur'])on(type,stop);
+  on('contextmenu',e=>e.preventDefault());
+  const activation=e=>e.key===' '||e.key==='Enter';
+  on('keydown',e=>{
+   if(!activation(e))return;
+   e.preventDefault();
+   if(!e.repeat)start(direction);
+  });
+  on('keyup',e=>{if(activation(e)){e.preventDefault();stop();}});
+  // Pointer clicks already stepped on press. Keep assistive activation.
+  on('click',e=>{if(e.detail===0)step(direction);});
+ }
+ return ()=>{stop();events.abort();};
+}
+
 export function showRouteMap(dialog,button,route,run){
+ // A queued close event can land after a synchronous reopen.
+ dialog.onclose?.();
  const {current,stationCount,collected,pickups,lap,distance,total}=run;
  const lang=document.documentElement.lang,ja=lang==='ja';
  const canvas=dialog.querySelector('canvas'),cities=dialog.querySelector('.map-cities');
  const [close,prev,next]=dialog.querySelectorAll('button');
  const [source,license]=dialog.querySelectorAll('a');
  const name=dialog.querySelector('output');
- const stops=route.steps.map(s=>({...s,...project(s.coordinates)}));
+ const stops=reachedStops(route,stationCount);
  dialog.querySelector('h2').textContent=button.textContent;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
- trip.textContent=stops[0][lang]+' → '+stops.at(-1)[lang];
+ trip.textContent=stops[0][lang]+' → '+route.steps.at(-1)[lang];
  turn.textContent=lap>1?(ja?lap+'本目':'Lap '+lap)+(run.reverse?' ←':' →'):'';
  const [unique,km,passed,plates]=dialog.querySelectorAll('.map-progress span');
  unique.textContent=(ja?'通過駅数（重複なし） ':'Unique stations ')+run.visited+' / '+run.covered;
@@ -151,46 +237,36 @@ export function showRouteMap(dialog,button,route,run){
  canvas.setAttribute('aria-valuemax',stops.length);
  cities.replaceChildren();
  for(const [city,coordinates] of Object.entries(route.cities)){
+  const reached=stops.find(s=>s.en===city);
+  if(!reached)continue;
   const sign=document.createElement('span'),p=project(coordinates);
-  sign.textContent=route.steps.find(s=>s.en===city)[lang];
+  sign.textContent=reached[lang];
   sign.className='map-'+city;
-  sign.style.left=p.x/canvas.width*100+'%';sign.style.top=p.y/canvas.height*100+'%';
+  sign.style.left=p.x/344*100+'%';sign.style.top=p.y/256*100+'%';
   cities.append(sign);
  }
  const scheme=matchMedia('(prefers-color-scheme: dark)');
- const paint=()=>drawMap(canvas,route,run,stops,scheme.matches);
- paint();
- // A queued close event can land after a synchronous reopen.
- dialog.onclose?.();
+ const paint=()=>{if(dialog.open)drawMap(canvas,route,run,stops,scheme.matches);};
  scheme.addEventListener('change',paint);
- let index;
- function select(i){
-  index=Math.max(0,Math.min(i,stops.length-1));
-  const station=stops[index],n=pickups.get(station.ja)||0;
-  cities.style.setProperty('--x',station.x/canvas.width*100+'%');
-  cities.style.setProperty('--y',station.y/canvas.height*100+'%');
+ const resize=new ResizeObserver(paint);
+ const picker=stationPicker(stops,(station,index)=>{
+  const n=pickups.get(station.ja)||0;
+  cities.style.setProperty('--x',station.x/344*100+'%');
+  cities.style.setProperty('--y',station.y/256*100+'%');
   name.textContent=station[lang]+(n?' ★'+(n>1?'×'+n:''):'');
   canvas.setAttribute('aria-valuenow',index+1);
   canvas.setAttribute('aria-valuetext',station[lang]+(n?(ja?' 駅名標 ':' Plates ')+n:''));
- }
- select(current.index);
+ });
+ picker.select(current.index);
  function point(e){
   const box=canvas.getBoundingClientRect();
-  const x=(e.clientX-box.left)*canvas.width/box.width,y=(e.clientY-box.top)*canvas.height/box.height;
-  let best=14,nearest=index;
-  stops.forEach((s,i)=>{
-   const d=Math.hypot(s.x-x,s.y-y);
-   if(d<best){best=d;nearest=i;}
-  });
-  if(nearest!==index)select(nearest);
+  const x=(e.clientX-box.left)*344/box.width,y=(e.clientY-box.top)*256/box.height;
+  picker.point(x,y);
  }
  canvas.onpointermove=point;
  canvas.onclick=point;
- canvas.onkeydown=e=>{
-  const target={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:stops.length-1};
-  if(Object.hasOwn(target,e.key)){e.preventDefault();select(target[e.key]);}
- };
- prev.onclick=()=>select(index-1);next.onclick=()=>select(index+1);
+ canvas.onkeydown=picker.key;
+ const unbind=bindPicker(dialog,prev,next,picker.step);
  close.onclick=()=>dialog.close();
  dialog.onkeydown=e=>{
   if(e.key!=='Tab')return;
@@ -199,9 +275,17 @@ export function showRouteMap(dialog,button,route,run){
  };
  dialog.onclose=()=>{
   if(dialog.open)return;
+  unbind();
+  resize.disconnect();
+  cities.replaceChildren();
+  name.textContent='';
+  canvas.onkeydown=canvas.onclick=canvas.onpointermove=null;
+  for(const attr of ['aria-valuetext','aria-valuenow','aria-valuemax'])canvas.removeAttribute(attr);
   scheme.removeEventListener('change',paint);
   dialog.onclose=null;
   button.focus({preventScroll:true});
  };
  dialog.showModal();
+ paint();
+ resize.observe(canvas);
 }
