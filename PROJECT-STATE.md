@@ -92,6 +92,12 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - Unused links remain grey even after the outbound trip. Only reached stations appear in the picker and city labels, including the origin at zero. The header still names the finish. Each arrow dims and disables at its own limit, including during a hold.
 - Seeds 0–199 covered all 149 stations, with 19–58 revisits and a median of 33. Run `node --test scripts/test-route-*.mjs` and the browser tests above. See `personal-site-options/screens/task23/` for both seeded runs across all 20 versions.
 
+## Task 22 · LOOPLINE speed and landmarks
+
+- The active run stays at 1× through 10 seconds, reaches 2× at 30 seconds and levels off at 4× at 60 seconds. Boke slowdowns still apply. The phone has about 347 ms of roof warning at 4× before the late-jump allowance. `pace.js` controls the ceiling and the optional station basis, which counts every pass.
+- `landmarks.js` maps nine Japanese station names to pixel drawings and palette pairs. The next plate triggers the skyline art on every visit. Cached canvases vary by theme and winter. Reduced motion has no fade.
+- Run `node scripts/test-game-pace.cjs` with the parity setup. An optional CSV path writes 20 perfect runs at 390 px and a station timeline. The January audit took 264–317 seconds with a median of 295.6 seconds. Fixed-speed checks through 20× include jump and walk-off boundaries. See `personal-site-options/screens/task22/` for the report and captures.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.
