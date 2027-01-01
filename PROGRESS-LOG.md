@@ -37,3 +37,4 @@
 - 2027-01-02 Task 10 merged tasks 9 and 9b into dev, fixed the phone feedback signs and recurring bokes, and verified all 20 versions plus four 25-boke runs.
 - 2027-01-02 Task 11 stabilized moving LOOPLINE station names and checked early and top-speed frames in all 20 versions with normal and reduced motion.
 - 2027-01-02 Task 12 removed LOOPLINE’s speed cap after the original 72-second opening and verified jumps, quiz slowdowns and plate pickups across all 20 versions and five 20-minute runs.
+- 2027-01-02 Task 13 added local-date winter snow to the street and LOOPLINE, hats to game characters and two season overrides. Checked both seasons across all 20 versions.

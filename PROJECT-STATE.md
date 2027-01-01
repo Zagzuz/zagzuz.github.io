@@ -30,6 +30,8 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 11** fixed moving LOOPLINE labels by rounding each plate’s horizontal drawing position to a whole canvas pixel during runs. Particles now draw behind the plates. All 19 station names stayed pixel-stable across 21 sampled speeds in all 20 Chromium versions. Early and top-speed captures also passed with reduced motion.
 - **Task 12** removed LOOPLINE’s speed cap. The first 72 seconds keep the old curve. After that, speed continues at the same slope, adding about 0.10× starting speed per minute. Train artwork keeps its size limit. Roof lengths and gaps follow the uncapped speed, and resizing preserves jump timing. The game checks the path across each physics step for landings and plate pickups. All 20 Chromium versions passed above 2.5× with normal and reduced motion. Five 20-minute simulations reached a target of 3.63× without a fall.
 
+- **Task 13** added winter art from December 1 through the last day of February. `motion.js` checks the visitor’s local date on page load. Use `?season=winter` or `?season=off` to test both scenes across language changes. Only LOOPLINE characters wear hats, including the loading tanuki and both passenger drawings. Snow stays still with reduced motion and pauses in hidden tabs. All 20 versions passed in Chromium. Off-season screenshots matched the original with fixed randomness and reduced motion.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

@@ -20,6 +20,7 @@ function stationName(index){return tr(...stations[index%stations.length]);}
 const pal={k:'#211c24',b:'#98633e',d:'#56382e',c:'#f3dfb5',h:'#e7c77b',s:'#f6d2aa',r:'#d94b38',y:'#e8b84f',p:'#f3a2a5',m:'#8b3e35',g:'#5cb85c',G:'#2f7d3a',l:'#b9e08a'};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const winter=document.documentElement.classList.contains('winter');
 const strip=document.getElementById('strip');
 const rail=strip.closest('.rail');
 const canvas=strip.querySelector('canvas');
@@ -105,6 +106,16 @@ function makeSprite(id,variant){
  }
  return c;
 }
+// Same folded cap in sprite, scene and portrait coordinates, anchored at the brim.
+function santaHat(fill,x,y,k){
+ const patch=(dx,dy,w,h,c)=>fill(x+dx*k,y+dy*k,w*k,h*k,c);
+ patch(-4,-4,8,3,'#ae2440');
+ patch(-3,-6,6,4,'#ef3947');
+ patch(-1,-7,6,2,'#ef3947');
+ patch(4,-6,2,2,'#ae2440');
+ patch(-5,-2,10,2,'#fff9e9');
+ patch(5,-5,2,2,'#fff9e9');
+}
 const spriteCache={};
 function drawCharacter(x,bottom,variant,opts={}){
  const key=ch.id+'-'+variant+'-'+(theme().stars?1:0);
@@ -116,6 +127,15 @@ function drawCharacter(x,bottom,variant,opts={}){
  if(opts.sx)ctx.scale(opts.sx,opts.sy);
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(img,-14*s,-20*s,28*s,20*s);
+ if(winter){
+  if(ch.id==='rabbit'){
+   // Perch the folded cap on the left ear, leaving the other upright.
+   ctx.scale(-1,1);
+   santaHat(rect,1.5*s,-14*s,.7*s);
+  }else{
+   santaHat(rect,-s,(ch.id==='tanuki'?-14:-16)*s,s);
+  }
+ }
  ctx.restore();
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
@@ -301,7 +321,9 @@ function bokeArt(kind){
  const add=(x,y,w,h,c)=>{const r=document.createElementNS(ns,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,fill:c}))r.setAttribute(k,v);svg.append(r);};
  if(kind==='passenger'){
   add(0,0,32,30,'#f08a32');add(2,2,28,23,'#ffe7a8');
-  add(10,8,12,12,'#f0c9a4');add(8,5,16,5,'#3f8f78');
+  add(10,8,12,12,'#f0c9a4');
+  if(winter)santaHat(add,16,10,1.4);
+  else add(8,5,16,5,'#3f8f78');
   add(12,12,2,2,'#211c24');add(18,12,2,2,'#211c24');add(15,17,3,2,'#8b3e35');
   add(8,21,16,7,'#d94b6a');add(24,12,3,10,'#f0c9a4');add(0,27,32,3,'#d96d22');
  }else if(kind==='poster'){
@@ -611,6 +633,22 @@ function skyline(th,layerIdx,color,off,base,height){
     if((Math.floor(wx+wy)+Math.abs(n))%3===0)ctx.fillRect(x+wx,wy,2,2);
  }
 }
+function snowCap(x,y,w,k){
+ rect(x+k,y-k,w-2*k,k,'#bed9ed');
+ rect(x+w*.08,y-2*k,w*.34,k,'#ecfaff');
+ rect(x+w*.61,y-2*k,w*.22,k,'#ecfaff');
+}
+// Normalized positions avoid lines of flakes at widths divisible by a fixed stride.
+const flakes=winter?Array.from({length:64},(_,i)=>({x:hash(i,21),y:hash(i,22)})):[];
+function drawSnow(){
+ const time=reduced.matches?0:amb;
+ ctx.fillStyle='rgba(232,248,255,.7)';
+ for(let i=0;i<Math.min(flakes.length,W/10);i++){
+  const x=(flakes[i].x*W+5*Math.sin(time*.8+i)+6)%W;
+  const y=(flakes[i].y*ground+time*(6+i%5))%ground;
+  ctx.fillRect(Math.floor(x),Math.floor(y),1,1);
+ }
+}
 function drawScene(){
  const th=theme(),rm=reduced.matches;
  const off=travel;
@@ -625,11 +663,13 @@ function drawScene(){
  }
  skyline(th,0,th.far,off*.18,ground-3,Math.min(ground*.48,40));
  skyline(th,1,th.near,off*.43,ground-3,Math.min(ground*.37,31));
+ if(winter)drawSnow();
 
  if(bgTrainX!==null&&state==='idle'){
   for(let car=0;car<4;car++){
    const q=bgTrainX+car*38*u;
    rect(q,ground-23*u,36*u,16*u,'#30305b');
+   if(winter)snowCap(q,ground-23*u,36*u,u);
    for(let j=0;j<4;j++)rect(q+(3+j*8)*u,ground-20*u,5*u,5*u,th.win);
   }
  }
@@ -662,7 +702,8 @@ function drawPassenger(x,b,k){
  // Original passenger: round face, green cap, waving arm.
  rect(x,b-10*k,13*k,10*k,'#ffe7a8');
  rect(x+3*k,b-8*k,6*k,6*k,'#f0c9a4');
- rect(x+2*k,b-9*k,8*k,2*k,'#3f8f78');
+ if(winter)santaHat(rect,x+6*k,b-7*k,.8*k);
+ else rect(x+2*k,b-9*k,8*k,2*k,'#3f8f78');
  rect(x+4*k,b-6*k,1*k,1*k,'#211c24');
  rect(x+7*k,b-6*k,1*k,1*k,'#211c24');
  rect(x+5*k,b-4*k,2*k,1*k,'#8b3e35');
@@ -680,9 +721,11 @@ function drawBokeScene(){
  if(event.kind==='station'){
   // Passing station platform behind the tracks.
   rect(x-28*k,b+13*k,100*k,5*k,'#77708e');
+  if(winter)snowCap(x-28*k,b+13*k,100*k,k);
   rect(x-3*k,b-25*k,3*k,40*k,'#4c456e');
   rect(x+65*k,b-25*k,3*k,40*k,'#4c456e');
   rect(x-12*k,b-28*k,90*k,4*k,'#5e557f');
+  if(winter)snowCap(x-12*k,b-28*k,90*k,k);
   rect(x+5*k,b-22*k,52*k,25*k,'#f4e6c8');
   rect(x+8*k,b-19*k,46*k,19*k,'#e98b70');
   rect(x+12*k,b-15*k,12*k,12*k,'#ffe27a');
@@ -692,6 +735,7 @@ function drawBokeScene(){
   const top=b-14*k;
   rect(x-30*k,top,118*k,28*k,'#d97932');
   rect(x-30*k,top,118*k,2*k,'#f2b47c');
+  if(winter)snowCap(x-30*k,top,118*k,k);
   for(let j=0;j<6;j++)rect(x-25*k+j*19*k,top+5*k,13*k,13*k,'#3d3858');
   if(event.kind==='passenger')drawPassenger(x+23*k,top+20*k,1.5*k);
   else{
@@ -750,6 +794,7 @@ function drawTrain(t){
   if(!tail){
    rect(x+cw-0.8*k,bodyTop,1.6*k,17*k,'#2a160e');
   }
+  if(winter)snowCap(x,bodyTop,cw,k);
   drawWheel(x+8*k,b-2.2*k,2.3*k,spin+i);
   drawWheel(x+cw-8*k,b-2.2*k,2.3*k,spin+i+.8);
   if(!tail){
@@ -865,6 +910,7 @@ function drawPlates(sx,sy){
   rect(-w/2-.7,-h/2-.7,w+1.4,h+1.4,'#211c32');
   rect(-w/2,-h/2,w,h,'#f4f1e6');
   rect(-w/2,-h/2,w,1.6,'#e87532');
+  if(winter)snowCap(-w/2,-h/2-.7,w,1);
   ctx.fillStyle='#1d1a33';ctx.fillText(name,0,.8);
  }
  ctx.restore();

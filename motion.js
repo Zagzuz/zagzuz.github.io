@@ -1,3 +1,26 @@
+// Decide once per visit, before the railway loads. Language changes stay in-page.
+function winterScene() {
+  const season = new URLSearchParams(location.search).get('season');
+  const month = new Date().getMonth();
+  if (season !== 'winter' && (season === 'off' || (month >= 2 && month < 11))) return;
+
+  document.documentElement.classList.add('winter');
+  const visibility = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle('snow-paused', !entry.isIntersecting);
+  });
+  for (const scene of document.querySelectorAll('.roof, .street')) {
+    const snow = document.createElement('div');
+    snow.className = 'snow';
+    snow.setAttribute('aria-hidden', 'true');
+    scene.prepend(snow);
+    visibility.observe(snow);
+  }
+  const pause = () => document.documentElement.classList.toggle('snow-paused', document.hidden);
+  document.addEventListener('visibilitychange', pause);
+  pause();
+}
+winterScene();
+
 // Neon sign assembly: each character of the name flickers on in turn,
 // and scatters slightly away from the pointer. Text stays real text.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
