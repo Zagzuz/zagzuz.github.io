@@ -37,7 +37,7 @@ let trains=[],plates=[],particles=[],stationsBg=[];
 let y=0,vy=0,grounded=true,coyote=0,jumpBuffer=0,jumpHeld=false,cutJump=false;
 let elapsed=0,travel=0,dist=0,speed=100,slow=1,topSpeed=0;
 let bonus=0,collected=0,combo=0,bestCombo=0,hits=0,asked=0;
-let nextPlate=0,nextBoke=18,event=null,burst=null,lines=[];
+let nextPlate=0,nextBoke=0,event=null,burst=null,lines=[];
 let squash=0,shake=0,tumble=0,runPhase=0,lastVariant=-1,startFx=0;
 let bgTrainX=null,bgTrainWait=2.5;
 const bestKey='ruslan-osaka-loopline-best';
@@ -74,7 +74,8 @@ function baseSpeed(){
  const css=cssW<760?clamp(cssW*.64,210,300):clamp(300+(cssW-760)*.30,300,560);
  return css/S;
 }
-function ramp(){return 1+.8*(1-Math.exp(-elapsed/48));}
+// Reach 95% of the speed increase in about 72 seconds of play.
+function ramp(){return 1+.8*(1-Math.exp(-elapsed/24));}
 function targetSpeed(){return baseSpeed()*ramp();}
 function stationIndex(){return Math.floor(dist/120);}
 function scoreNow(){return Math.floor(dist/25)+bonus;}
@@ -172,7 +173,8 @@ function resetWorld(){
  squash=0;shake=0;tumble=0;runPhase=0;
  event=null;burst=null;eventBox.hidden=true;burstBox.hidden=true;board.hidden=true;
  deck=shuffle(lines.slice());
- nextBoke=rand(15,25);
+ // Introduce the first boke around ten seconds into each run.
+ nextBoke=rand(9.25,10.75);
 }
 function bodyW(){return 16*u;}
 function supportAt(c){
@@ -277,7 +279,7 @@ function jump(){
  const height=jumpHeight();
  // Longer air time and a lower arc keep the hop light, while a short
  // press still cuts the rise so the jump stays snappy.
- const air=jumpAir(speed,lastK);
+ const air=jumpAir(targetSpeed(),lastK);
  activeG=8*height/(air*air);
  vy=4*height/air;
  grounded=false;coyote=0;jumpBuffer=0;jumpHeld=true;cutJump=false;
@@ -387,8 +389,11 @@ function placeChoice(){
   const x=minX+event.spot.fx*(maxX-minX),y=minY+event.spot.fy*(maxY-minY);
   if(fits(x,y))spot={x,y};
  }
+ // Localized text can take more placement attempts. Keep those retries
+ // from changing the next train, gap or boke.
  for(let i=0;i<80&&!spot;i++){
-  const x=rand(minX,maxX),y=rand(minY,maxY);
+  const x=minX+(maxX-minX)*hash(2*i,event.spotSeed);
+  const y=minY+(maxY-minY)*hash(2*i+1,event.spotSeed);
   if(!fits(x,y))continue;
   // Prefer a spot that is clearly somewhere else than last time.
   if(lastSpot&&Math.hypot(x-lastSpot.x,y-lastSpot.y)<Math.max(bw,bh)*.9&&i<60)continue;
@@ -421,7 +426,7 @@ function startBoke(){
  let vi=Math.floor(Math.random()*kinds.length);
  if(vi===lastVariant)vi=(vi+1)%kinds.length;
  lastVariant=vi;
- event={line,kind:kinds[vi],time:0,limit:4,appear:0,spot:null};
+ event={line,kind:kinds[vi],time:0,limit:4,appear:0,spot:null,spotSeed:Math.random()};
  asked++;eventCount++;
  renderBoke();
  return true;
@@ -463,8 +468,9 @@ function update(dt){
   event.time+=dt;
   if(event.time>=event.limit)endBoke('timeout');
  }else{
-  nextBoke-=dt;
-  if(nextBoke<=0){if(!startBoke())nextBoke=rand(15,25);}
+  // If lines.json is still loading, keep the first event due.
+  nextBoke=Math.max(0,nextBoke-dt);
+  if(nextBoke===0&&deck.length)startBoke();
  }
  // Smoothly ease toward the slowdown and back; never pause the trains.
  const wanted=event?Math.min(1,(baseSpeed()*.78)/targetSpeed()):1;
@@ -491,9 +497,12 @@ function update(dt){
   // Soften the apex so the hop floats without becoming sluggish.
   if(Math.abs(vy)<22*u)g*=.58;
   if(cutJump&&vy>0)g*=1.18;
-  vy-=g*dt;
+  // Gaps use targetSpeed(). Slow the arc with the trains, even if a
+  // boke starts or ends mid-jump, so a hold covers the same distance.
+  const jumpDt=dt*slow;
+  vy-=g*jumpDt;
   const prevY=y;
-  y+=vy*dt;
+  y+=vy*jumpDt;
   // Catch the roof even when a fast descent skips the old thin landing band.
   // A roof can still be reached a little below the deck, but a deep fall misses.
   if(vy<=0&&y<=0&&(prevY>=0||y>=-8*u)){
