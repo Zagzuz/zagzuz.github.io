@@ -169,6 +169,14 @@ function street({lang, dark, winter, data, messages}) {
 // Advance only the scenery timers. Keep real viewport intersections, media
 // changes, sprite painting and game time, without waiting minutes for dusk.
 function sceneryClock() {
+  // Frame callbacks can run before Chrome dispatches intersection changes.
+  // Record only entries actually delivered to the site's own observer.
+  const delivered = new WeakMap();
+  window.observeStreet = callback => new IntersectionObserver((entries, observer) => {
+    callback(entries, observer);
+    for (const entry of entries) delivered.set(entry.target, entry.isIntersecting);
+  });
+  window.streetIntersection = el => delivered.get(el);
   const pending = new Map();
   let time = 0, id = 0;
   window.streetTimer = (fn, delay) => {
@@ -193,6 +201,7 @@ function sceneryClock() {
   };
 }
 const scenery = fs.readFileSync(require.resolve('../scenery.js'), 'utf8')
+  .replace('new IntersectionObserver(', 'observeStreet(')
   .replaceAll('setTimeout(', 'streetTimer(').replaceAll('clearTimeout(', 'cancelStreetTimer(');
 
 async function idleStreet(page, winter) {
@@ -216,7 +225,7 @@ async function idleStreet(page, winter) {
       const id = el.parentElement.dataset.prop;
       const w = el.width, h = el.height;
       const patch = (name, y, rows) => watch(el, name, () =>
-        el.getContext('2d').getImageData(0, y, w, rows).data.join());
+        new Uint32Array(el.getContext('2d').getImageData(0, y, w, rows).data.buffer).join());
       // Tall alleys have additional distant flats. Narrow cinema plots
       // show posters or a booth instead of the three-person queue.
       const base = {torii:w === 54 ? 60 : 72, posters:46, booth:64, queue:74,
@@ -256,22 +265,34 @@ async function idleStreet(page, winter) {
       }
     }
     window.checkIdle = async reduced => {
-      const wait = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const remaining = new Set(parts);
       while (remaining.size) {
         const first = remaining.values().next().value;
         first.el.scrollIntoView({block:'center', behavior:'instant'});
-        await wait();
+        // Keep geometry as the independent expectation. Don't advance time
+        // until the real observer has processed this scroll for every prop.
+        const deadline = performance.now() + 3000;
+        const onScreen = el => {
+          const r = el.getBoundingClientRect();
+          return r.bottom >= 0 && r.top <= innerHeight;
+        };
+        for (;;) {
+          await new Promise(requestAnimationFrame);
+          const stale = parts.find(p => streetIntersection(p.el) !== onScreen(p.el));
+          if (!stale) break;
+          if (performance.now() > deadline) throw Error('stale street intersection ' + stale.name);
+        }
         const visible = [], away = new Map();
         for (const p of parts) {
-          const {el} = p;
-          const r = el.getBoundingClientRect();
-          if (r.bottom < 0 || r.top > innerHeight) away.set(p, p.read());
+          if (!onScreen(p.el)) away.set(p, p.read());
           else if (remaining.has(p)) visible.push(p);
         }
         if (!visible.includes(first)) throw Error('unreachable ' + first.name);
         const changed = new Set();
         const sample = () => {
+          for (const [p, before] of away) {
+            if (p.read() !== before) throw Error('off-screen ' + p.name);
+          }
           for (const p of visible) {
             p.checkSnow?.();
             if (!changed.has(p) && p.read() !== p.original) changed.add(p);
@@ -279,9 +300,6 @@ async function idleStreet(page, winter) {
         };
         sample();
         advanceStreet(sample);
-        for (const [p, before] of away) {
-          if (p.read() !== before) throw Error('off-screen ' + p.name);
-        }
         for (const p of visible) {
           if (changed.has(p) === reduced) throw Error(p.name + ' motion, reduced=' + reduced);
           remaining.delete(p);

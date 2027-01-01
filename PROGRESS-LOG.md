@@ -53,3 +53,4 @@
 - 2027-01-02 Task 22 added a timed 4× ramp and nine station landmarks. All 20 perfect runs collected every plate and all 40 site versions passed parity.
 - 2027-01-02 Task 25 added stepped apartment lights, shide, cinema queue shifts, cat blinks and lamp dips. All 40 Chromium cases passed, including live reduced motion and off-screen pauses.
 - 2027-01-02 Task 25 fix 1 verified winter-only hats and snow caps, stationary shrine snow during idle motion and automatic March removal. All 40 parity cases passed with no site changes.
+- 2027-01-02 Task 25 fix 2 synchronized the parity clock with delivered street intersections. Five consecutive 40-case runs passed and a deliberately unpaused window failed the off-screen check.

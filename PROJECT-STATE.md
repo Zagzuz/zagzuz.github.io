@@ -104,6 +104,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - Each canvas caches its poses and copies only the changed area. Intersection and page visibility suspend timers. Enabling reduced motion restores the still scene. Existing snow, hats, game and fight clocks are unchanged.
 - Keep all five idle effects active year-round when motion is enabled. Gate any winter detail on the shared `winter` class set by `motion.js` at page load. It follows the visitor’s local December–February calendar unless `?season=winter` or `?season=off` overrides it. March needs no code change. Snow stays on the gate and guardians while the paper moves. Hats belong only to LOOPLINE.
 - The parity test advances only scenery timers and checks the visible pixels and styles across motion preference changes. Full pages, enlarged strips and mid-page frame timings are in `personal-site-options/screens/task25/`. Keep checking software-rendered winter at 1920 px, where the original scene already missed frames.
+- **Fix 2** reproduced the off-screen flats failure at 390 px under 5× CPU throttling. Two animation frames could elapse before Chrome delivered the shrine’s exit. After scrolling, parity waits for the scenery observer’s delivered entries to agree with viewport geometry before advancing the test clock. It compares off-screen pixels and styles after every timer callback so a transient change cannot escape detection.
 
 ## Next steps
 
