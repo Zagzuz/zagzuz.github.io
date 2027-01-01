@@ -422,6 +422,15 @@ function startBoke(){
  if(event||state!=='running')return false;
  if(!deck.length)return false;
  const line=deck.pop();
+ if(!deck.length){
+  deck=shuffle(lines.slice());
+  // The next draw comes from the end. Keep the last joke out of that slot.
+  const last=deck.length-1;
+  if(last>0&&deck[last]===line){
+   const i=Math.floor(Math.random()*last);
+   [deck[i],deck[last]]=[deck[last],deck[i]];
+  }
+ }
  const kinds=['passenger','poster','station'];
  let vi=Math.floor(Math.random()*kinds.length);
  if(vi===lastVariant)vi=(vi+1)%kinds.length;

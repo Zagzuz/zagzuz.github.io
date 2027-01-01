@@ -24,6 +24,9 @@ Tasks 2–4 were published to `main` at `887bc13`.
 - **Task 6 follow-up** removed the minimum text width for side-by-side X posts. The gap and inner padding are each 12 px. With the ski post, the frame narrowed from 397.1 to 334.3 px at 1280 and from 468.4 to 380.5 px at 1920. The photo stayed the same size at both widths.
 - **Task 7** made the [20 site versions](RULES-AND-VALIDATION.md#versions) a required check on every change. Keep each original X post with its translation. Short portrait captions wrap so the same scenery fits in JA and EN. Narrow layouts keep the cat and lamp in the lane and omit the duplicate pair beside LINE. LOOPLINE uses localized station names, scores and feedback. Releasing a mouse outside the railway now ends the hold, as on touch.
 - **Task 8** removed the email form, letter animation and separate contact captions. Tab moves from the post box directly to LINE. Both links retain their glow and focus ring across all 20 site versions.
+- **Task 9** halved the time to reach 95% of LOOPLINE’s speed increase from 144 to 72 seconds. The cap remains 1.8× starting speed. Held jumps clear wide gaps during quiz slowdowns. Localized button placement no longer changes the sequence of trains or gaps.
+- **Task 9b** schedules the first boke after 9.25–10.75 seconds of active play. If dialogue loads late, the first boke stays due. Later bokes appear 15–25 seconds after an answer or timeout, regardless of train speed.
+- **Task 10** merged both pacing changes into dev. LOOPLINE reshuffles all 12 lines after each deck and prevents an immediate repeat. Success and timeout signs clear the score at 390 px. All 20 Chromium versions passed. JA and EN runs reached 25 bokes each with emulated touch at 390 px and mouse at 1280 px.
 
 ## Next steps
 

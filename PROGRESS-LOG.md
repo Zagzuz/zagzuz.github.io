@@ -34,3 +34,4 @@
 - 2027-01-01 Task 6 follow-up tightened the X frame around the text and photo, preserving the 203 × 360 px portrait at 1920 and leaving the extra space for measured scenery.
 - 2027-01-02 Task 7 made the 20-version check mandatory, aligned JA and EN content and LOOPLINE controls, restored missing scenery and checked both themes at all five widths in Chromium.
 - 2027-01-02 Task 8 replaced the email form with a linked post box, removed the LINE caption and verified both contact links across all 20 versions in Chromium.
+- 2027-01-02 Task 10 merged tasks 9 and 9b into dev, fixed the phone feedback signs and recurring bokes, and verified all 20 versions plus four 25-boke runs.
