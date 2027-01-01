@@ -671,7 +671,9 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
 }
 @container plot (min-width:520px) {
   .board { --cap:clamp(280px, 85px + 37.5cqw, 340px); font-size:clamp(1.25rem, .64rem + 1.875cqw, 1.4375rem); }
-  .board.beside { grid-template-columns:minmax(7em,1fr) min(var(--photo-width), 52%); }
+  /* Let short copy set its own width while reserving room for longer posts. */
+  .board.beside { grid-template-columns:minmax(0,1fr) min(var(--photo-width), 64%);
+    gap:12px; padding:12px; }
   .board.beside .x-account { flex-direction:column; align-items:start; }
   .board.beside .x-copy { gap:1em; justify-self:center; }
 }

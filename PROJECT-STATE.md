@@ -21,6 +21,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - **Task 5** documented [Ruslan’s approved occupation and the weekly X routine](RULES-AND-VALIDATION.md#keep-the-site-personal). Keep the bilingual “Software engineer” intro. The supervising bot checks @zagzuz weekly and uses Codex for updates.
 - **Task 6** sized the cinema and X billboard to their content. At 1920 px the current portrait measures 203 × 360 px. The contacts share the pavement with the fight. Below 680 px the fight sits under both contacts. Chromium checks covered 390, 768, 1280, 1440 and 1920 px in both languages and themes.
+- **Task 6 follow-up** removed the minimum text width for side-by-side X posts. The gap and inner padding are each 12 px. With the ski post, the frame narrowed from 397.1 to 334.3 px at 1280 and from 468.4 to 380.5 px at 1920. The photo stayed the same size at both widths.
 
 ## Next steps
 
