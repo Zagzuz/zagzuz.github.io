@@ -39,3 +39,4 @@
 - 2027-01-02 Task 12 removed LOOPLINE’s speed cap after the original 72-second opening and verified jumps, quiz slowdowns and plate pickups across all 20 versions and five 20-minute runs.
 - 2027-01-02 Task 13 added local-date winter snow to the street and LOOPLINE, hats to game characters and two season overrides. Checked both seasons across all 20 versions.
 - 2027-01-02 Task 13 fix 1 fitted both passenger hats and lowered Momotarō’s brim. Checked all 20 versions in both seasons and 1,800 winter passenger button placements.
+- 2027-01-02 Task 13 fix 2 raised street snow above the pavement and road. Verified flakes over Momotarō and the footer and unchanged off-season renders in all 20 versions.

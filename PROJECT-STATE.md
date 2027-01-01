@@ -34,6 +34,8 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - **Task 13 fix 1** placed Momotarō’s brim on his headband and fitted both passenger hats inside their frames. The winter passenger train draws in front of the wires and the answer button avoids its window. All 20 off-season captures matched the previous revision pixel for pixel with fixed randomness and reduced motion.
 
+- **Task 13 fix 2** keeps the single street snow layer above the pavement and road and below the shops. Its existing CSS inset follows the street as content changes. All 20 Chromium versions showed flakes across Momotarō and the footer. Off-season captures matched 2892a29 pixel for pixel.
+
 ## Next steps
 
 Test the email and LINE handoffs, poster holds and animation performance on a physical phone with mobile Safari. Chromium tests intercepted the outgoing links locally.

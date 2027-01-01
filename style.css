@@ -1020,7 +1020,8 @@ html[lang="ja"] h1 { font-size: var(--ja-sign-size); }
   .props canvas:not(:only-child) { animation:practice 3.6s steps(1) infinite; }
   .props canvas:nth-child(2) { animation-delay:-1.8s; }
 }
-/* A single repeating field behind each scene's foreground. */
+/* Keep street snow above the opaque pavement and road, below .town (z-index:2). */
+.street .snow { z-index:1; }
 .snow { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .snow::before {
   content:""; position:absolute; inset:-224px -24px 0;
