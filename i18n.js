@@ -1,6 +1,6 @@
 // UI copy only. Films, posts, dialogue and stations travel with their data.
 const messages = {
-  name: {"ja": "カラバリン・ルスラン", "en": "Ruslan Karabalin"},
+  name: {"ja": "カラバリン ルスラン", "en": "Ruslan Karabalin"},
   language: {"ja": "日本語", "en": "EN"},
   switchLanguage: {"ja": "日本語に切り替える", "en": "Switch to English"},
   rail: {"ja": "線路", "en": "Railway"},

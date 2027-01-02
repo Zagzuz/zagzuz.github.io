@@ -15,7 +15,7 @@ Land every change in all versions in the same task. A missing version fails the 
 People often arrive from Ruslan's meishi QR code. Follow [PRODUCT.md](PRODUCT.md). Keep the copy short and personal. Leave out company names and company titles. Keep the occupation Ruslan approved in the intro, “仕事：ソフトウェアエンジニア” in JA and “Job: Software engineer” in EN. Never invent facts or metrics.
 
 - Serve plain HTML, CSS and JavaScript with no framework or build step.
-- Start in Japanese at `/`. Show only カラバリン・ルスラン in JA and only Ruslan Karabalin after switching to EN. Never display both names together. The glowing sign contains the name alone.
+- Start in Japanese at `/`. Show only カラバリン ルスラン in JA and only Ruslan Karabalin after switching to EN. Never display both names together. The glowing sign contains the name alone.
 - Keep butai on the scaffold as coming soon, with no link.
 - Maintain the three recent watches manually in `data.json` with `films.source` set to `override`. Letterboxd blocks automated access to the watched list. Keep each poster, year, `title_ja`, `title_en`, `filmarks` and `letterboxd` together. JA posters open Filmarks and EN posters open Letterboxd.
 - The supervising bot runs “Site X widget refresh” on Mondays around 09:00 (Asia/Almaty), separately from the daily refresh. It checks @zagzuz and uses Codex to update the `x` entry in `data.json` only when there is a newer original post. Update the original `text` and its translation (`text_en` or `text_ja`) together.

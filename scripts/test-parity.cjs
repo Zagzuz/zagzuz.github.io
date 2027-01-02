@@ -105,10 +105,17 @@ function street({lang, dark, winter, data, messages}) {
   };
   const text = s => visible(s).innerText.replaceAll('\u00a0', ' ').trim();
   const other = lang === 'ja' ? 'en' : 'ja';
-  const name = lang === 'ja' ? 'カラバリン・ルスラン' : 'Ruslan Karabalin';
+  const name = lang === 'ja' ? 'カラバリン ルスラン' : 'Ruslan Karabalin';
   check(document.documentElement.lang === lang && text('#language') === messages.language[other], 'toggle');
   check(text('#who h1') === name && !document.body.innerText.replaceAll('\u00a0', ' ')
-    .includes(lang === 'ja' ? 'Ruslan Karabalin' : 'カラバリン・ルスラン'), 'name');
+    .includes(lang === 'ja' ? 'Ruslan Karabalin' : 'カラバリン ルスラン'), 'name');
+  const heading = visible('#who h1');
+  const label = visible('#who h1 > .' + lang).getBoundingClientRect();
+  const sign = visible('#who').getBoundingClientRect();
+  check(heading.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(heading).lineHeight)),
+    'name wraps');
+  check(heading.scrollWidth <= heading.clientWidth && label.left >= sign.left &&
+    label.right <= sign.right && sign.left >= 0 && sign.right <= innerWidth, 'name overflow');
   check(document.title === name + ' — ~/osaka', 'page title');
   check(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow');
   check(getComputedStyle(document.documentElement).getPropertyValue('--sky1').trim() ===

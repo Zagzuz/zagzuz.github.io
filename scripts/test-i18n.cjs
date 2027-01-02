@@ -3,6 +3,8 @@ const {readFileSync} = require('node:fs');
 const messages = require('../i18n.js');
 const read = file => readFileSync(require.resolve('../' + file), 'utf8');
 
+assert.deepEqual(messages.name, {ja: 'カラバリン ルスラン', en: 'Ruslan Karabalin'});
+
 function check(key, value) {
   assert.equal(typeof value, 'string', key + ' is missing or not a string');
   assert.ok(value.trim(), key + ' is empty');

@@ -54,3 +54,4 @@
 - 2027-01-02 Task 25 added stepped apartment lights, shide, cinema queue shifts, cat blinks and lamp dips. All 40 Chromium cases passed, including live reduced motion and off-screen pauses.
 - 2027-01-02 Task 25 fix 1 verified winter-only hats and snow caps, stationary shrine snow during idle motion and automatic March removal. All 40 parity cases passed with no site changes.
 - 2027-01-02 Task 25 fix 2 synchronized the parity clock with delivered street intersections. Five consecutive 40-case runs passed and a deliberately unpaused window failed the off-screen check.
+- 2027-01-02 Task 26 replaced the Japanese name separator with a space and added sign layout checks. All ten English signs matched the baseline pixel for pixel.
