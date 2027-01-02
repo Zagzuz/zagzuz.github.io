@@ -47,7 +47,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 ## Task 16 · LOOPLINE map progress
 
 - The header shows unique stations visited (通過駅数（重複なし）) out of `stats.covered` (149). Each station's Japanese name counts once, even on a miss. Pass 45 revisits Imamiya, so the fraction stays at 44 / 149. At 205 passes it reads 149 / 149 with the passed count shown separately.
-- The map header reads both endpoints from the route steps. Stations passed (延べ通過駅数) counts all 168 plate encounters on the outbound trip, including misses and 19 revisits. Plates counts pickups. Both counters keep accumulating after a turn.
+- Stations passed (延べ通過駅数) counts all 168 plate encounters on the outbound trip, including misses and 19 revisits. Plates counts pickups. Both counters keep accumulating after a turn.
 - The first plate is at the origin, so zero and one pass both show 0 km. The map sums the geometry between step offsets with the generator's haversine formula and rounds each leg to metres. It displays cumulative kilometres rounded to the nearest km against the one-way 320 km.
 - Each one-way traversal is a lap. The endpoint belongs to the arriving lap. The next 167 passes return to the start without repeating the turning station. The header shows the lap and direction after the first turn. If route loading fails, LOOPLINE uses numbered plates and omits the map button.
 - Run `node --test scripts/test-route-progress.mjs` with Node 22 for the progress checks. The browser test in Task 14 also checks the new header, reset, reopening and failed route requests.
@@ -75,7 +75,7 @@ Tasks 2–4 were published to `main` at `887bc13`.
 ## Task 20 · Full LOOPLINE network
 
 - The map draws the full route outline and paints untraveled rails grey. The traveled line goes on top so shared sections keep their color. After 168 passes the entire network stays colored on every return and later lap.
-- At zero or one pass the map shows the origin marker, both arrows are disabled and the track is all grey. Only reached stations have hit targets and picker labels. The finish remains in the trip header.
+- At zero or one pass the map shows the origin marker, both arrows are disabled and the track is all grey. Only reached stations have hit targets and picker labels.
 - The Task 19 tests now check track colors and arrow availability. See `personal-site-options/screens/task20/matrix.csv` for all 20 Chromium versions at 0, 25 and 205 passes.
 
 ## Task 21 · Shared site versions
@@ -88,8 +88,8 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - The Task 14 walk now supplies the idle preview, station names and most of the track shapes. Five extra links in `route.json` complete the 154-link MLIT network. The generator keys stations by their unchanged Japanese names and carries the matching English names. Keep future landmarks keyed by station identity.
 - `route-worker.js` builds the graph once. Every start requests a new seed and waits for a fresh route before spawning any plates. Consecutive runs use different origins. Reproduce a run with `generateRoute(buildNetwork(data), seed)` in `route-generator.js`, using the parsed route JSON and `OsakaGame.snapshot().routeSeed` from play or results.
-- The header retains each run’s original start → finish and one-way length. The numerator counts distinct stations reached out of 149. Lap 1 goes outbound through the finish. The following plate begins 2本目 / Lap 2 in reverse on the same route, skipping the turning station. Each later bounce increments the lap. Counts and distance accumulate across laps.
-- Unused links remain grey even after the outbound trip. Only reached stations appear in the picker and city labels, including the origin at zero. The header still names the finish. Each arrow dims and disables at its own limit, including during a hold.
+- The header retains each run’s origin → last station reached and one-way length. The numerator counts distinct stations reached out of 149. Lap 1 goes outbound through the finish. The following plate begins 2本目 / Lap 2 in reverse on the same route, skipping the turning station. Each later bounce increments the lap. Counts and distance accumulate across laps.
+- Unused links remain grey even after the outbound trip. Only reached stations appear in the picker and city labels, including the origin at zero. Each arrow dims and disables at its own limit, including during a hold.
 - Seeds 0–199 covered all 149 stations, with 19–58 revisits and a median of 33. Run `node --test scripts/test-route-*.mjs` and the browser tests above. See `personal-site-options/screens/task23/` for both seeded runs across all 20 versions.
 
 ## Task 22 · LOOPLINE speed and landmarks
@@ -110,6 +110,11 @@ Tasks 2–4 were published to `main` at `887bc13`.
 
 - Use カラバリン ルスラン with one ordinary space in the translation, title and fallback heading. The sign keeps the heading on one line with CSS and renders spaces as nonbreaking glyphs during animation. Parity checks both names and their bounds in both seasons.
 - See `personal-site-options/screens/task26/` for the sign comparisons and the 320 px fallback with JavaScript disabled.
+
+## Task 27 · LOOPLINE results map
+
+- The trip header and pink pin use the same current station from route progress. Zero and one pass show origin → origin. Each completed pass counts, including missed plates. Between passes and at game over the endpoint stays put. Browsing the picker leaves it unchanged.
+- Lap 2 walks back from the turnaround without counting it twice. The left side stays at the run’s original origin. Restarting uses the new route’s origin. See `personal-site-options/screens/task27/` for seed 27 at 45 passes and the return at 198 passes.
 
 ## Next steps
 

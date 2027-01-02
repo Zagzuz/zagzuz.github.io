@@ -2,10 +2,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import route from '../route.json' with {type:'json'};
-import {prepareRoute} from '../route-map.js';
+import {prepareRoute,tripLabel} from '../route-map.js';
 
 const {steps,stats}=route;
 const {progress}=prepareRoute(route);
+
+test('trip endpoint follows completed passes through game over and restart',()=>{
+ for(const lang of ['ja','en']){
+  const label=count=>tripLabel(route,progress(count),lang);
+  const from=steps[0][lang]+' → ';
+  assert.equal(label(0),from+steps[0][lang]);
+  assert.equal(label(1),from+steps[0][lang]);
+  assert.equal(label(4),from+steps[3][lang]);
+  // Spawning the next plate between stations does not advance the pass count.
+  const {stationAt}=prepareRoute(route);
+  assert.equal(stationAt(4),steps[4]);
+  assert.equal(label(4),from+steps[3][lang]);
+  assert.equal(label(steps.length),from+steps.at(-1)[lang]);
+  const result=progress(steps.length+1);
+  assert.equal(result.lap,2);
+  assert.equal(tripLabel(route,result,lang),from+steps.at(-2)[lang]);
+  assert.equal(label(0),from+steps[0][lang]);
+ }
+});
 
 test('zero and one pass both place the marker at the origin',()=>{
  for(const stationCount of [0,1]){

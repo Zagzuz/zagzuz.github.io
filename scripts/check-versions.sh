@@ -2,6 +2,7 @@
 # Shared by the normal workflow and the widget refresh's dispatch fallback.
 set -euo pipefail
 node scripts/test-i18n.cjs
+node --test scripts/test-route-*.mjs
 npm install --prefix "$RUNNER_TEMP" --no-save --ignore-scripts playwright-core@1.66.1
 export NODE_PATH="$RUNNER_TEMP/node_modules"
 python3 -m http.server 8000 --bind 127.0.0.1 > "$RUNNER_TEMP/site.log" 2>&1 &

@@ -369,12 +369,14 @@ async function railway(page, lang, dark) {
   assert.equal(await slider.getAttribute('aria-valuemax'), '4');
   const reached = route.steps.slice(0, run.stationCount);
   const cities = Object.keys(route.cities).map(city => reached.find(s => s.en === city)?.[lang]).filter(Boolean);
-  assert.equal(await dialog.locator('.map-trip span').first().textContent(),
-    route.steps[0][lang] + ' → ' + route.steps.at(-1)[lang]);
+  const trip = dialog.locator('.map-trip span').first();
+  const expectedTrip = route.steps[0][lang] + ' → ' + run.station;
+  assert.ok(await trip.isVisible());
+  assert.equal(await trip.textContent(), expectedTrip);
+  assert.equal(await slider.getAttribute('aria-valuenow'), String(run.stationCount));
   assert.ok((await dialog.locator('.map-progress span').nth(1).innerText())
     .endsWith(' / ' + Math.round(route.stats.lengthMeters / 1000) + ' km'));
   assert.deepEqual(await dialog.locator('.map-cities span').allTextContents(), cities);
-  // The trip header always names the destination. Inspect only the fogged view and picker.
   assert.equal((await dialog.locator('.map-view').innerText()).trim(), cities.join('\n'));
   const arrows = dialog.locator('.map-picker button');
   for (const [direction, index] of [[1,3],[0,2],[0,1],[0,0],[0,0],[1,1]]) {
@@ -394,6 +396,7 @@ async function railway(page, lang, dark) {
     assert.ok((await slider.getAttribute('aria-valuetext')).startsWith(reached[index][lang]));
     assert.equal((await dialog.locator('output').innerText()).split(' ★')[0], reached[index][lang]);
   }
+  assert.equal(await trip.textContent(), expectedTrip, 'browsing leaves the endpoint unchanged');
   const rails = await slider.evaluate((canvas, dark) => {
     const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     const grey = dark ? 0x92939e : 0xb5b5bd;
@@ -410,6 +413,7 @@ async function railway(page, lang, dark) {
   assert.ok(!await dialog.isVisible());
   await button.click();
   assert.equal(await slider.getAttribute('aria-valuenow'), '4');
+  assert.equal(await trip.textContent(), expectedTrip);
   assert.ok(await arrows.last().isDisabled() && await arrows.first().isEnabled());
   await dialog.locator('.loop-board-close').click();
   await page.locator('.loop-board .loop-board-close').click();

@@ -77,7 +77,7 @@ function driver(){
     const [unique,km,stations]=mapDialog.querySelectorAll('.map-progress span');
     const platesStat=mapDialog.querySelector('.map-plates');
     const [trip,turn]=mapDialog.querySelectorAll('.map-trip span');
-    check(trip.textContent,route.steps[0][lang]+' → '+route.steps[last][lang],'map trip');
+    check(trip.textContent,route.steps[0][lang]+' → '+step[lang],'map trip');
     check(unique.textContent,(lang==='ja'?'通過駅数（重複なし） ':'Unique stations ')+visited.size+' / 149','unique stations');
     check(visited.size<=route.stats.covered,true,'bounded fraction');
     check(stations.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+(before+1),'map count');
@@ -135,6 +135,7 @@ function driver(){
    check(mapDialog.querySelectorAll('.map-picker button:disabled').length,2,'reset arrows');
    check(mapDialog.querySelector('.map-cities').childElementCount,+Object.hasOwn(route.cities,expected[0].en),'reset cities');
    check(mapDialog.querySelector('output').textContent,expected[0][lang],'reset marker');
+   check(mapDialog.querySelector('.map-trip span').textContent,expected[0][lang]+' → '+expected[0][lang],'reset trip');
    const [unique,km,passed]=mapDialog.querySelectorAll('.map-progress span');
    check(unique.textContent,(lang==='ja'?'通過駅数（重複なし） ':'Unique stations ')+'0 / 149','reset unique');
    check(passed.textContent,(lang==='ja'?'延べ通過駅数 ':'Stations passed ')+'0','reset count');

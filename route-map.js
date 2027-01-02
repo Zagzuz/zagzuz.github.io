@@ -147,6 +147,10 @@ export function drawMap(canvas,route,run,stops,night){
  for(const stop of stops)dot(stop,0,pickups.has(stop.ja)?'#ffcd55':'#fff3d6');
 }
 
+export function tripLabel(route,run,lang){
+ return route.steps[0][lang]+' → '+run.current[lang];
+}
+
 export function reachedStops(route,stationCount){
  return route.steps.slice(0,Math.max(1,stationCount)).map(s=>({...s,...project(s.coordinates)}));
 }
@@ -229,7 +233,7 @@ export function showRouteMap(dialog,button,route,run){
  const stops=reachedStops(route,stationCount);
  dialog.querySelector('h2').textContent=button.textContent;
  const [trip,turn]=dialog.querySelectorAll('.map-trip span');
- trip.textContent=stops[0][lang]+' → '+route.steps.at(-1)[lang];
+ trip.textContent=tripLabel(route,run,lang);
  turn.textContent=lap>1?tr('lap').replace('{n}',lap)+(run.reverse?' ←':' →'):'';
  const [unique,km,passed,plates]=dialog.querySelectorAll('.map-progress span');
  unique.textContent=tr('unique')+' '+run.visited+' / '+run.covered;
